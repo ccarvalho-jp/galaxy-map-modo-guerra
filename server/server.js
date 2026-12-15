@@ -69,7 +69,7 @@ server.on("upgrade", (req, socket, head) => {
   wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req));
 });
 
-const pickState = (room) => ({ sectors: room.sectors || {}, powers: room.powers || {}, notes: room.notes || {}, trip: room.trip || null });
+const pickState = (room) => ({ sectors: room.sectors || {}, powers: room.powers || {}, notes: room.notes || {}, trip: room.trip || null, title: room.title || null });
 const namesOf = (live) => [...new Set([...live.sockets].map((s) => s.meta && s.meta.name).filter(Boolean))];
 
 function broadcast(live, msg, except) {
@@ -98,7 +98,7 @@ wss.on("connection", async (ws, req) => {
   if (!live) {
     const stored = await store.get(code);
     if (!stored) { ws.send(JSON.stringify({ t: "error", m: "Sala nao encontrada." })); ws.close(); return; }
-    stored.sectors = stored.sectors || {}; stored.powers = stored.powers || {}; stored.notes = stored.notes || {}; stored.trip = stored.trip || null;
+    stored.sectors = stored.sectors || {}; stored.powers = stored.powers || {}; stored.notes = stored.notes || {}; stored.trip = stored.trip || null; stored.title = stored.title || null;
     live = { code, room: stored, sockets: new Set(), timer: null };
     rooms.set(code, live);
   }
@@ -157,6 +157,12 @@ wss.on("connection", async (ws, req) => {
       r.rev++;
       const at = r.notes[world] ? r.notes[world].at : Date.now();
       broadcast(live, { t: "op", op: { t: "note", world, text, by, at }, rev: r.rev }, ws);
+      persistSoon(live);
+    } else if (m.t === "title") {
+      const ti = clean(m.title, 80), su = clean(m.sub, 120);
+      r.title = (ti || su) ? { t: ti, s: su } : null;
+      r.rev++;
+      broadcast(live, { t: "op", op: { t: "title", title: r.title ? ti : "", sub: r.title ? su : "" }, rev: r.rev }, ws);
       persistSoon(live);
     } else if (m.t === "trip") {
       const o = clean(m.o, 120), d = clean(m.d, 120);

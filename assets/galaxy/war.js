@@ -19,7 +19,7 @@
   let SESSION = false;
   const save = () => { if (SESSION) return; try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { /* */ } };
   const css = document.createElement("style");
-  css.textContent = `.gb-war h3{margin:10px 0 4px}.gb-war select,.gb-war button{background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 8px;font:inherit;cursor:pointer;margin:2px 4px 2px 0}.gb-war button:hover{border-color:#93c5fd;color:#fff}.gb-war button:disabled{opacity:.45;cursor:not-allowed}.gb-war input[type=color]{width:32px;height:24px;padding:0;border:1px solid rgba(148,163,184,.35);background:none;vertical-align:middle;cursor:pointer}.gb-war .row{display:flex;align-items:center;gap:8px;padding:2px 0;color:#cbd5e1;font-size:14px}.gb-war .dim{color:#94a3b8;font-size:12px}.gb-war .srow{display:flex;gap:4px;margin:3px 0}.gb-war .srow input{flex:1;min-width:0;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 6px;font:inherit}.gb-war .srow input.s-code{text-transform:uppercase;letter-spacing:.12em;max-width:110px;flex:none}.gb-war .srow input:disabled{opacity:.6}.gb-war textarea{width:100%;box-sizing:border-box;min-height:74px;max-height:200px;resize:vertical;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:6px;font-size:13px;line-height:1.35;font-family:inherit}.gb-war .meta{font-size:11px;color:#94a3b8}.gb-war .trip-field{position:relative;margin:3px 0}.gb-war .trip-field input{width:100%;box-sizing:border-box;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:5px 7px;font:inherit}.gb-war .trip-sug{position:absolute;z-index:6;left:0;right:0;top:100%;margin:2px 0 0;padding:0;list-style:none;background:#0b1020;border:1px solid rgba(148,163,184,.4);border-radius:5px;max-height:180px;overflow:auto}.gb-war .trip-sug li{padding:4px 7px;cursor:pointer;color:#e2e8f0;font-size:13px}.gb-war .trip-sug li:hover{background:rgba(147,197,253,.18)}.gb-war .trip-out{margin-top:6px;font-size:13px;color:#e2e8f0}.gb-war .trip-total{margin-bottom:4px}.gb-war .trip-legs{margin:0;padding-left:18px;color:#cbd5e1;font-size:12.5px}.gb-war .trip-legs li{margin:2px 0}.gb-war .s-room{margin:4px 0 2px;font-size:14px;color:#cbd5e1}.gb-war .s-room b{font-size:20px;letter-spacing:.18em;color:#fbbf24}.gb-war .s-hint{font-size:11.5px;color:#94a3b8;margin:0 0 4px}.gb-war .s-durable{font-size:12px;line-height:1.35;margin:4px 0}.gb-war .s-durable.s-warn{color:#fbbf24}.gb-war .s-durable.s-ok{color:#94a3b8}.gb-war .s-autoroom{display:flex;gap:6px;align-items:flex-start;font-size:11.5px;color:#94a3b8;margin:2px 0 4px;line-height:1.3}`;
+  css.textContent = `.gb-war h3{margin:10px 0 4px}.gb-war select,.gb-war button{background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 8px;font:inherit;cursor:pointer;margin:2px 4px 2px 0}.gb-war button:hover{border-color:#93c5fd;color:#fff}.gb-war button:disabled{opacity:.45;cursor:not-allowed}.gb-war input[type=color]{width:32px;height:24px;padding:0;border:1px solid rgba(148,163,184,.35);background:none;vertical-align:middle;cursor:pointer}.gb-war .row{display:flex;align-items:center;gap:8px;padding:2px 0;color:#cbd5e1;font-size:14px}.gb-war .dim{color:#94a3b8;font-size:12px}.gb-war .srow{display:flex;gap:4px;margin:3px 0}.gb-war .srow input{flex:1;min-width:0;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 6px;font:inherit}.gb-war .srow input.s-code{text-transform:uppercase;letter-spacing:.12em;max-width:110px;flex:none}.gb-war .srow input:disabled{opacity:.6}.gb-war textarea{width:100%;box-sizing:border-box;min-height:74px;max-height:200px;resize:vertical;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:6px;font-size:13px;line-height:1.35;font-family:inherit}.gb-war .meta{font-size:11px;color:#94a3b8}.gb-war .trip-field{position:relative;margin:3px 0}.gb-war .trip-field input{width:100%;box-sizing:border-box;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:5px 7px;font:inherit}.gb-war .trip-sug{position:absolute;z-index:6;left:0;right:0;top:100%;margin:2px 0 0;padding:0;list-style:none;background:#0b1020;border:1px solid rgba(148,163,184,.4);border-radius:5px;max-height:180px;overflow:auto}.gb-war .trip-sug li{padding:4px 7px;cursor:pointer;color:#e2e8f0;font-size:13px}.gb-war .trip-sug li:hover{background:rgba(147,197,253,.18)}.gb-war .trip-out{margin-top:6px;font-size:13px;color:#e2e8f0}.gb-war .trip-total{margin-bottom:4px}.gb-war .trip-legs{margin:0;padding-left:18px;color:#cbd5e1;font-size:12.5px}.gb-war .trip-legs li{margin:2px 0}.gb-war .s-room{margin:4px 0 2px;font-size:14px;color:#cbd5e1}.gb-war .s-room b{font-size:20px;letter-spacing:.18em;color:#fbbf24}.gb-war .s-hint{font-size:11.5px;color:#94a3b8;margin:0 0 4px}.gb-war .s-durable{font-size:12px;line-height:1.35;margin:4px 0}.gb-war .s-durable.s-warn{color:#fbbf24}.gb-war .s-durable.s-ok{color:#94a3b8}.gb-war .s-autoroom{display:flex;gap:6px;align-items:flex-start;font-size:11.5px;color:#94a3b8;margin:2px 0 4px;line-height:1.3}.gb-win{position:fixed;top:62px;right:10px;width:300px;max-height:calc(100vh - 120px);background:rgba(5,8,18,.92);border:1px solid rgba(148,163,184,.3);border-radius:6px;z-index:9;backdrop-filter:blur(6px);display:flex;flex-direction:column;overflow:hidden}.gb-win[hidden]{display:none}.gb-win-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-bottom:1px solid rgba(148,163,184,.25);cursor:move;font:600 11px/1 "Cinzel SemiBold",serif;letter-spacing:.16em;text-transform:uppercase;color:#cbd5e1;background:rgba(5,8,18,.6)}.gb-win-x{background:none;border:0;color:#94a3b8;font-size:20px;line-height:1;cursor:pointer;padding:0 2px}.gb-win-x:hover{color:#fff}.gb-win-b{overflow:auto;padding:8px 12px 10px}#gb-warbtns{display:flex;gap:6px;flex-wrap:wrap}#gb-top{flex-wrap:wrap}.gb-wbtn{background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}.gb-wbtn:hover{border-color:#93c5fd;color:#fff}.gb-wbtn[aria-pressed="true"]{border-color:#93c5fd;color:#fff;background:rgba(30,58,95,.65)}@media (max-width:760px){.gb-win{left:10px;right:10px;width:auto;top:56px}}@media (max-width:1100px){#gb-warbtns{order:3;flex-basis:100%}}`;
   document.head.appendChild(css);
 
   function start() {
@@ -40,6 +40,26 @@
     const readLastRoom = () => { try { const j = JSON.parse(localStorage.getItem(LAST_ROOM_KEY) || "null"); return j && j.code ? j : null; } catch (e) { return null; } };
     const saveLastRoom = (code, name, eraId) => { try { localStorage.setItem(LAST_ROOM_KEY, JSON.stringify({ code, name, era: eraId })); } catch (e) { /* */ } };
     const clearLastRoom = () => { try { localStorage.removeItem(LAST_ROOM_KEY); } catch (e) { /* */ } };
+    // ---- titulo do mapa (compartilhado na sessao; local sem sessao)
+    const ORIG_TITLE = (() => { const b = document.querySelector(".gb-title b"), s = document.querySelector(".gb-title span"); return { t: b ? b.textContent : "", s: s ? s.textContent : "" }; })();
+    const TITLE_KEY = "gb-war-title-" + era;
+    let titleState = null;
+    try { const j = JSON.parse(localStorage.getItem(TITLE_KEY) || "null"); if (j) titleState = j; } catch (e) { /* */ }
+    function applyTitle(t) {
+      titleState = (t && (t.t || t.s)) ? { t: t.t || "", s: t.s || "" } : null;
+      const ti = titleState ? titleState.t : ORIG_TITLE.t, su = titleState ? titleState.s : ORIG_TITLE.s;
+      const b = document.querySelector(".gb-title b"), s = document.querySelector(".gb-title span");
+      if (b) b.textContent = ti || ORIG_TITLE.t;
+      if (s) s.textContent = su || ORIG_TITLE.s;
+      const wi = document.getElementById("gb-win-title");
+      if (wi) { const it = wi.querySelector(".ti-t"), is = wi.querySelector(".ti-s"); if (it) it.value = titleState ? titleState.t : ORIG_TITLE.t; if (is) is.value = titleState ? titleState.s : ORIG_TITLE.s; }
+    }
+    function setTitle(t) {
+      applyTitle(t);
+      if (SESSION) emit({ t: "title", title: titleState ? titleState.t : "", sub: titleState ? titleState.s : "" });
+      else { try { if (titleState) localStorage.setItem(TITLE_KEY, JSON.stringify(titleState)); else localStorage.removeItem(TITLE_KEY); } catch (e) { /* */ } }
+    }
+    applyTitle(titleState);
     const wsURL = (code, name) => SRV.replace(/^http/i, "ws") + "/ws?room=" + encodeURIComponent(code) + "&era=" + encodeURIComponent(era) + "&name=" + encodeURIComponent(name || "Jogador");
 
     // ---- camada de guerra (por cima do preenchimento dos setores, abaixo das linhas)
@@ -147,9 +167,9 @@
       const s2 = map.getSource("trip-ends"); if (s2) s2.setData({ type: "FeatureCollection", features: ends });
     }
     function clearTripPath() { drawTrip(null); }
-    function renderTripOut() { const out = document.querySelector("#gb-layers .gb-war .trip-out"); if (out) out.innerHTML = tripState.result ? tripResultHTML(tripState.result) : ""; }
+    function renderTripOut() { const out = document.querySelector("#gb-win-trip .trip-out"); if (out) out.innerHTML = tripState.result ? tripResultHTML(tripState.result) : ""; }
     function runTrip() {
-      const oEl = document.querySelector("#gb-layers .gb-war .t-origin"), dEl = document.querySelector("#gb-layers .gb-war .t-dest");
+      const oEl = document.querySelector("#gb-win-trip .t-origin"), dEl = document.querySelector("#gb-win-trip .t-dest");
       tripState.o = oEl ? oEl.value.trim() : tripState.o; tripState.d = dEl ? dEl.value.trim() : tripState.d;
       const res = planTrip(tripState.o, tripState.d);
       tripState.result = res; drawTrip(res); renderTripOut();
@@ -158,7 +178,7 @@
     function applySharedTrip(t) {
       const o = t && t.o ? t.o : "", d = t && t.d ? t.d : "";
       tripState.o = o; tripState.d = d;
-      const oEl = document.querySelector("#gb-layers .gb-war .t-origin"), dEl = document.querySelector("#gb-layers .gb-war .t-dest");
+      const oEl = document.querySelector("#gb-win-trip .t-origin"), dEl = document.querySelector("#gb-win-trip .t-dest");
       if (oEl) oEl.value = o;
       if (dEl) dEl.value = d;
       if (o && d) { const res = planTrip(o, d); tripState.result = res; drawTrip(res); renderTripOut(); }
@@ -181,13 +201,13 @@
     }
     function setTripEnd(which, world) {
       if (which === "o") tripState.o = world; else tripState.d = world;
-      const inp = document.querySelector(`#gb-layers .gb-war .${which === "o" ? "t-origin" : "t-dest"}`); if (inp) inp.value = world;
+      const inp = document.querySelector(`#gb-win-trip .${which === "o" ? "t-origin" : "t-dest"}`); if (inp) inp.value = world;
       tripState.result = null; clearTripPath(); renderTripOut();
     }
 
     const applySector = (name, c, o) => { const i = idx.get(name); if (i == null) return; if (c) { ST.sectors[name] = { c, o: o || "" }; map.setFeatureState({ source: "sectors", id: i }, { wc: c }); } else { delete ST.sectors[name]; map.removeFeatureState({ source: "sectors", id: i }, "wc"); } };
     const applyAll = () => { for (const n of Object.keys(ST.sectors)) { const i = idx.get(n); if (i != null) map.setFeatureState({ source: "sectors", id: i }, { wc: ST.sectors[n].c }); } };
-    function applyFull(state) { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST = { sectors: (state && state.sectors) || {}, powers: (state && state.powers) || {}, notes: (state && state.notes) || {} }; applyAll(); applyPowers(); drawNotes(); applySharedTrip(state && state.trip); }
+    function applyFull(state) { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST = { sectors: (state && state.sectors) || {}, powers: (state && state.powers) || {}, notes: (state && state.notes) || {} }; applyAll(); applyPowers(); drawNotes(); applySharedTrip(state && state.trip); applyTitle(state && state.title); }
 
     // ---- cor dos poderes (preenchimento, rotulos, marcas e legenda)
     function applyPowers() {
@@ -197,6 +217,7 @@
       upd("powerLabels", (f) => { const p = powers[f.properties.i]; if (p) f.properties.c = p.colour; });
       upd("marks", (f) => { const p = powerByName(f.properties.pw); if (p) f.properties.c = p.colour; });
       document.querySelectorAll("#gb-layers .gb-key").forEach((k) => { const p = powers.find((q) => k.textContent.trim() === q.n); if (p && k.querySelector("i")) k.querySelector("i").style.background = p.colour; });
+      renderFactions();
     }
 
     // ---- acoes do jogo: aplicam localmente e, em sessao, enviam ao servidor
@@ -221,15 +242,16 @@
         drawNotes();
       }
       else if (op.t === "trip") applySharedTrip(op);
+      else if (op.t === "title") applyTitle(op.title || op.sub ? { t: op.title, s: op.sub } : null);
       else if (op.t === "clear") { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST.powers = {}; applyPowers(); }
       else if (op.t === "replace") applyFull(op.state);
     }
 
     // ---- sessao: status, presenca, conecta/reconecta
-    function status(t) { net.status = t; const el = document.querySelector("#gb-layers .gb-war .s-status"); if (el) el.textContent = t; }
-    function renderPlayers() { const el = document.querySelector("#gb-layers .gb-war .s-players"); if (el) el.textContent = net.players.length ? "Na sessão: " + net.players.join(", ") : ""; }
+    function status(t) { net.status = t; const el = document.querySelector("#gb-win-session .s-status"); if (el) el.textContent = t; }
+    function renderPlayers() { const el = document.querySelector("#gb-win-session .s-players"); if (el) el.textContent = net.players.length ? "Na sessão: " + net.players.join(", ") : ""; }
     function renderDurable() {
-      const el = document.querySelector("#gb-layers .gb-war .s-durable"); if (!el) return;
+      const el = document.querySelector("#gb-win-session .s-durable"); if (!el) return;
       const d = SESSION ? net.durable : null;
       el.textContent = d ? d.text : "";
       el.className = "s-durable" + (d ? " " + d.cls : "");
@@ -247,7 +269,7 @@
       renderDurable();
     }
     function refreshSessionBox() {
-      const box = document.querySelector("#gb-layers .gb-war"); if (!box) return;
+      const box = document.querySelector("#gb-win-session"); if (!box) return;
       const locked = SESSION || net.want;
       const codeEl = box.querySelector(".s-code"); if (codeEl) { codeEl.value = net.room || ""; codeEl.disabled = locked; }
       const nameEl = box.querySelector(".s-name"); if (nameEl) nameEl.disabled = locked;
@@ -309,7 +331,7 @@
         if (!r.ok) throw new Error("HTTP " + r.status);
         const j = await r.json();
         if (!j || !j.code) throw new Error("sem código");
-        const codeEl = document.querySelector("#gb-layers .gb-war .s-code"); if (codeEl) codeEl.value = j.code;
+        const codeEl = document.querySelector("#gb-win-session .s-code"); if (codeEl) codeEl.value = j.code;
         connectRoom(j.code, name);
       } catch (e) { status("Falha ao criar a sessão (o servidor está ativo?): " + (e && e.message || e)); }
     }
@@ -356,79 +378,137 @@
     }
     const pb = document.getElementById("gb-panel-body"); if (pb) new MutationObserver(() => { injectSector(); injectWorld(); }).observe(pb, { childList: true });
 
-    // ---- painel de camadas: sessao, pincel, cores dos poderes, exportar/importar
+// ---- janelas flutuantes: uma por assunto (Camadas continua sendo o painel do mapa)
     const brush = { on: false, o: "", c: "#3b82f6" };
-    function injectLayers() {
-      const box = document.getElementById("gb-layers"); if (!box || box.querySelector(".gb-war")) return;
-      const div = document.createElement("div"); div.className = "gb-war";
-      div.innerHTML = `<h3>Sessão</h3>
-        <div class="srow"><input class="s-name" placeholder="Seu nome" maxlength="24" value="${esc(net.name)}"></div>
-        <div class="srow"><input class="s-code" placeholder="CÓDIGO" maxlength="12"><button class="s-join">Entrar</button><button class="s-create">Criar</button></div>
-        <button class="s-leave" hidden>Sair da sessão</button><button class="s-link" hidden>Copiar link</button>
-        <div class="s-room" hidden><span>Sala</span> <b class="s-room-code"></b></div>
-        <p class="s-hint" hidden>Use sempre o mesmo link: a sala é a campanha.</p>
-        <label class="s-autoroom"><input type="checkbox" class="s-auto"${autoRoom ? " checked" : ""}> Entrar automaticamente nesta sala ao abrir o mapa</label>
-        <p class="s-durable"></p>
-        <p class="dim s-status"></p><p class="dim s-players"></p>
-        <h3>Guerra</h3>
-        <label><input type="checkbox" class="show" checked> Mostrar cores de guerra</label>
-        <label><input type="checkbox" class="brush"> Pincel: pintar setor ao clicar</label>
-        <div class="row"><button class="lm">Modo leve</button><button class="nm">Modo normal</button></div>
-        <div class="row"><select class="bo">${ownerOpts("")}</select><input type="color" class="bc" value="${brush.c}"></div>
-        <h3>Cores dos poderes</h3><div class="pw"></div>
-        <button class="ex">Exportar</button><button class="im">Importar</button><button class="rs">Limpar guerra</button>
-        <p class="dim">Sem sessão, salvo neste navegador. Em sessão, todos veem as mudanças.</p>
-        <h3>Viagem</h3>
-        <div class="trip-field"><input class="t-origin" placeholder="Origem" autocomplete="off" value="${esc(tripState.o)}"><ul class="trip-sug" hidden></ul></div>
-        <div class="trip-field"><input class="t-dest" placeholder="Destino" autocomplete="off" value="${esc(tripState.d)}"><ul class="trip-sug" hidden></ul></div>
-        <div class="row"><button class="t-go">Calcular</button><button class="t-swap">Trocar</button><button class="t-clear">Limpar viagem</button></div>
-        <div class="trip-out"></div>`;
-      box.appendChild(div);
-      div.querySelector(".s-name").oninput = (e) => { net.name = e.target.value; };
-      div.querySelector(".s-join").onclick = () => connectRoom(div.querySelector(".s-code").value, div.querySelector(".s-name").value);
-      div.querySelector(".s-create").onclick = () => createRoom(div.querySelector(".s-name").value);
-      div.querySelector(".s-leave").onclick = () => leaveRoom();
-      div.querySelector(".s-link").onclick = () => copyLink();
-      const autoEl = div.querySelector(".s-auto");
-      if (autoEl) autoEl.onchange = () => { autoRoom = autoEl.checked; try { localStorage.setItem(AUTO_ROOM_KEY, autoRoom ? "1" : "0"); } catch (e) { /* */ } };
-      div.querySelector(".show").onchange = (e) => map.setLayoutProperty("war-fill", "visibility", e.target.checked ? "visible" : "none");
-      div.querySelector(".brush").onchange = (e) => { brush.on = e.target.checked; map.getCanvas().style.cursor = brush.on ? "crosshair" : ""; };
-      const bo = div.querySelector(".bo"), bc = div.querySelector(".bc");
-      bo.onchange = () => { brush.o = bo.value; const p = powerByName(bo.value); if (p) bc.value = p.colour; brush.c = bc.value; };
-      bc.oninput = () => { brush.c = bc.value; };
-      const HEAVY = ["art", "regions", "grid", "features", "routes_minor", "approx"];
-      const setHeavy = (v) => HEAVY.forEach((k) => { const c = document.querySelector(`#gb-layers input[data-k="${k}"]`); if (c) { c.checked = v; c.dispatchEvent(new Event("change")); } });
-      div.querySelector(".lm").onclick = () => setHeavy(false);
-      div.querySelector(".nm").onclick = () => setHeavy(true);
-      const pw = div.querySelector(".pw");
-      powers.forEach((p) => { const r = document.createElement("div"); r.className = "row"; r.innerHTML = `<input type="color" value="${p.colour}"><span>${esc(p.n)}</span><button title="Voltar a cor original">↺</button>`;
-        const inp = r.querySelector("input"); inp.onchange = () => setPower(p.id, inp.value);
-        r.querySelector("button").onclick = () => { setPower(p.id, null); inp.value = p._orig || p.colour; }; pw.appendChild(r); });
-      div.querySelector(".ex").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, era, ...ST }, null, 1)], { type: "application/json" })); a.download = "guerra-galaxia.json"; a.click(); URL.revokeObjectURL(a.href); };
-      div.querySelector(".im").onclick = () => { const f = document.createElement("input"); f.type = "file"; f.accept = ".json,application/json"; f.onchange = () => f.files[0].text().then((t) => { const j = JSON.parse(t); replaceWar({ sectors: j.sectors || {}, powers: j.powers || {}, notes: j.notes || {} }); box.querySelector(".gb-war").remove(); injectLayers(); }).catch(() => alert("Arquivo invalido.")); f.click(); };
-      div.querySelector(".rs").onclick = () => { if (!confirm("Remover todas as cores de guerra e restaurar as cores dos poderes?")) return; clearWar(); box.querySelector(".gb-war").remove(); injectLayers(); };
-      const tripSug = div.querySelectorAll(".trip-sug");
-      wireTripInput(div.querySelector(".t-origin"), tripSug[0], "o");
-      wireTripInput(div.querySelector(".t-dest"), tripSug[1], "d");
-      div.querySelector(".t-go").onclick = () => runTrip();
-      div.querySelector(".t-swap").onclick = () => {
-        const o = div.querySelector(".t-origin"), d = div.querySelector(".t-dest"), tmp = o.value;
-        o.value = d.value; d.value = tmp; tripState.o = o.value; tripState.d = d.value; tripState.result = null; clearTripPath();
-        if (o.value.trim() && d.value.trim()) runTrip(); else renderTripOut();
-      };
-      div.querySelector(".t-clear").onclick = () => {
-        div.querySelector(".t-origin").value = ""; div.querySelector(".t-dest").value = "";
-        tripState.o = ""; tripState.d = ""; tripState.result = null; clearTripPath(); renderTripOut();
-        if (SESSION) emit({ t: "trip", o: "", d: "" });
-      };
-      renderTripOut();
-      refreshSessionBox();
-      status(net.status || "");
+    let ZTOP = 20;
+    function makeWin(id, label) {
+      let el = document.getElementById("gb-win-" + id);
+      if (!el) {
+        el = document.createElement("aside"); el.id = "gb-win-" + id; el.className = "gb-win"; el.hidden = true;
+        el.innerHTML = `<div class="gb-win-h"><b>${esc(label)}</b><button class="gb-win-x" aria-label="Fechar">&times;</button></div><div class="gb-win-b gb-war"></div>`;
+        document.body.appendChild(el);
+        el.querySelector(".gb-win-x").onclick = () => { el.hidden = true; syncWinBtns(); };
+        const h = el.querySelector(".gb-win-h"); let drag = null;
+        h.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; const r = el.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; try { h.setPointerCapture(e.pointerId); } catch (err) { /* */ } el.style.zIndex = ++ZTOP; });
+        h.addEventListener("pointermove", (e) => { if (!drag) return; el.style.left = Math.max(0, e.clientX - drag.dx) + "px"; el.style.top = Math.max(0, e.clientY - drag.dy) + "px"; el.style.right = "auto"; });
+        const end = () => { drag = null; };
+        h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end);
+      }
+      return el.querySelector(".gb-win-b");
     }
-    new MutationObserver(injectLayers).observe(document.getElementById("gb-layers"), { childList: true });
+    function showWin(id) {
+      const el = document.getElementById("gb-win-" + id); if (!el) return;
+      el.hidden = false; el.style.zIndex = ++ZTOP;
+      if (!el.dataset.pos) { const n = document.querySelectorAll(".gb-win:not([hidden])").length - 1; el.style.top = (62 + n * 26) + "px"; el.style.right = (10 + n * 26) + "px"; el.dataset.pos = "1"; }
+      syncWinBtns();
+    }
+    function toggleWin(id) { const el = document.getElementById("gb-win-" + id); if (!el) return; if (el.hidden) showWin(id); else { el.hidden = true; syncWinBtns(); } }
+    function syncWinBtns() { document.querySelectorAll("#gb-warbtns .gb-wbtn").forEach((b) => { const el = document.getElementById("gb-win-" + b.dataset.win); b.setAttribute("aria-pressed", String(!!el && !el.hidden)); }); }
+    function buildWinButtons() {
+      if (document.getElementById("gb-warbtns")) return;
+      const box = document.createElement("div"); box.id = "gb-warbtns";
+      [["session", "Sessão"], ["trip", "Viagem"], ["war", "Guerra"], ["factions", "Facções"], ["title", "Título"]].forEach(([id, label]) => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "gb-wbtn"; b.dataset.win = id; b.textContent = label; b.onclick = () => toggleWin(id); box.appendChild(b);
+      });
+      const btn = document.getElementById("gb-layers-btn"); if (btn && btn.parentNode) btn.parentNode.insertBefore(box, btn.nextSibling); else document.body.appendChild(box);
+      syncWinBtns();
+    }
+    function renderFactions() {
+      const body = document.getElementById("gb-win-factions"); if (!body) return;
+      const pw = body.querySelector(".pw"); if (!pw) return;
+      pw.innerHTML = "";
+      powers.forEach((p) => {
+        const r = document.createElement("div"); r.className = "row";
+        r.innerHTML = `<input type="color" value="${p.colour}"><span>${esc(p.n)}</span><button title="Voltar à cor original">↺</button>`;
+        const inp = r.querySelector("input"); inp.onchange = () => setPower(p.id, inp.value);
+        r.querySelector("button").onclick = () => { setPower(p.id, null); inp.value = p._orig || p.colour; };
+        pw.appendChild(r);
+      });
+    }
+    function buildWarUI() {
+      buildWinButtons();
+      const sBody = makeWin("session", "Sessão");
+      if (!sBody.dataset.ready) {
+        sBody.innerHTML = `<div class="srow"><input class="s-name" placeholder="Seu nome" maxlength="24" value="${esc(net.name)}"></div>
+          <div class="srow"><input class="s-code" placeholder="CÓDIGO" maxlength="12"><button class="s-join">Entrar</button><button class="s-create">Criar</button></div>
+          <button class="s-leave" hidden>Sair da sessão</button><button class="s-link" hidden>Copiar link</button>
+          <div class="s-room" hidden><span>Sala</span> <b class="s-room-code"></b></div>
+          <p class="s-hint" hidden>Use sempre o mesmo link: a sala é a campanha.</p>
+          <label class="s-autoroom"><input type="checkbox" class="s-auto"${autoRoom ? " checked" : ""}> Entrar automaticamente nesta sala ao abrir o mapa</label>
+          <p class="s-durable"></p><p class="dim s-status"></p><p class="dim s-players"></p>`;
+        sBody.querySelector(".s-name").oninput = (e) => { net.name = e.target.value; };
+        sBody.querySelector(".s-join").onclick = () => connectRoom(sBody.querySelector(".s-code").value, sBody.querySelector(".s-name").value);
+        sBody.querySelector(".s-create").onclick = () => createRoom(sBody.querySelector(".s-name").value);
+        sBody.querySelector(".s-leave").onclick = () => leaveRoom();
+        sBody.querySelector(".s-link").onclick = () => copyLink();
+        const autoEl = sBody.querySelector(".s-auto");
+        if (autoEl) autoEl.onchange = () => { autoRoom = autoEl.checked; try { localStorage.setItem(AUTO_ROOM_KEY, autoRoom ? "1" : "0"); } catch (e) { /* */ } };
+        sBody.dataset.ready = "1";
+      }
+      const tBody = makeWin("trip", "Viagem");
+      if (!tBody.dataset.ready) {
+        tBody.innerHTML = `<div class="trip-field"><input class="t-origin" placeholder="Origem" autocomplete="off" value="${esc(tripState.o)}"><ul class="trip-sug" hidden></ul></div>
+          <div class="trip-field"><input class="t-dest" placeholder="Destino" autocomplete="off" value="${esc(tripState.d)}"><ul class="trip-sug" hidden></ul></div>
+          <div class="row"><button class="t-go">Calcular</button><button class="t-swap">Trocar</button><button class="t-clear">Limpar viagem</button></div>
+          <div class="trip-out"></div>`;
+        const sug = tBody.querySelectorAll(".trip-sug");
+        wireTripInput(tBody.querySelector(".t-origin"), sug[0], "o");
+        wireTripInput(tBody.querySelector(".t-dest"), sug[1], "d");
+        tBody.querySelector(".t-go").onclick = () => runTrip();
+        tBody.querySelector(".t-swap").onclick = () => {
+          const o = tBody.querySelector(".t-origin"), d = tBody.querySelector(".t-dest"), tmp = o.value;
+          o.value = d.value; d.value = tmp; tripState.o = o.value; tripState.d = d.value; tripState.result = null; clearTripPath();
+          if (o.value.trim() && d.value.trim()) runTrip(); else renderTripOut();
+        };
+        tBody.querySelector(".t-clear").onclick = () => {
+          tBody.querySelector(".t-origin").value = ""; tBody.querySelector(".t-dest").value = "";
+          tripState.o = ""; tripState.d = ""; tripState.result = null; clearTripPath(); renderTripOut();
+          if (SESSION) emit({ t: "trip", o: "", d: "" });
+        };
+        tBody.dataset.ready = "1";
+      }
+      const wBody = makeWin("war", "Guerra");
+      if (!wBody.dataset.ready) {
+        wBody.innerHTML = `<label><input type="checkbox" class="show" checked> Mostrar cores de guerra</label>
+          <label><input type="checkbox" class="brush"> Pincel: pintar setor ao clicar</label>
+          <div class="row"><button class="lm">Modo leve</button><button class="nm">Modo normal</button></div>
+          <div class="row"><select class="bo">${ownerOpts("")}</select><input type="color" class="bc" value="${brush.c}"></div>
+          <button class="ex">Exportar</button><button class="im">Importar</button><button class="rs">Limpar guerra</button>
+          <p class="dim">Sem sessão, salvo neste navegador. Em sessão, todos veem as mudanças.</p>`;
+        wBody.querySelector(".show").onchange = (e) => map.setLayoutProperty("war-fill", "visibility", e.target.checked ? "visible" : "none");
+        wBody.querySelector(".brush").onchange = (e) => { brush.on = e.target.checked; map.getCanvas().style.cursor = brush.on ? "crosshair" : ""; };
+        const bo = wBody.querySelector(".bo"), bc = wBody.querySelector(".bc");
+        bo.onchange = () => { brush.o = bo.value; const p = powerByName(bo.value); if (p) bc.value = p.colour; brush.c = bc.value; };
+        bc.oninput = () => { brush.c = bc.value; };
+        const HEAVY = ["art", "regions", "grid", "features", "routes_minor", "approx"];
+        const setHeavy = (v) => HEAVY.forEach((k) => { const c = document.querySelector(`#gb-layers input[data-k="${k}"]`); if (c) { c.checked = v; c.dispatchEvent(new Event("change")); } });
+        wBody.querySelector(".lm").onclick = () => setHeavy(false);
+        wBody.querySelector(".nm").onclick = () => setHeavy(true);
+        wBody.querySelector(".ex").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, era, ...ST }, null, 1)], { type: "application/json" })); a.download = "guerra-galaxia.json"; a.click(); URL.revokeObjectURL(a.href); };
+        wBody.querySelector(".im").onclick = () => { const f = document.createElement("input"); f.type = "file"; f.accept = ".json,application/json"; f.onchange = () => f.files[0].text().then((t) => { const j = JSON.parse(t); replaceWar({ sectors: j.sectors || {}, powers: j.powers || {}, notes: j.notes || {} }); renderFactions(); }).catch(() => alert("Arquivo inválido.")); f.click(); };
+        wBody.querySelector(".rs").onclick = () => { if (!confirm("Remover todas as cores de guerra e restaurar as cores dos poderes?")) return; clearWar(); renderFactions(); };
+        wBody.dataset.ready = "1";
+      }
+      const fBody = makeWin("factions", "Facções");
+      if (!fBody.dataset.ready) {
+        fBody.innerHTML = `<h3>Cores dos poderes</h3><div class="pw"></div><p class="dim">Adicionar, remover e desenhar contornos: próxima etapa.</p>`;
+        fBody.dataset.ready = "1";
+      }
+      const tiBody = makeWin("title", "Título");
+      if (!tiBody.dataset.ready) {
+        tiBody.innerHTML = `<div class="trip-field"><input class="ti-t" maxlength="80" placeholder="Título"></div>
+          <div class="trip-field"><input class="ti-s" maxlength="120" placeholder="Subtítulo"></div>
+          <div class="row"><button class="ti-save">Salvar</button><button class="ti-reset">Restaurar</button></div>
+          <p class="dim">Em sessão, o título vale para todos.</p>`;
+        tiBody.querySelector(".ti-save").onclick = () => setTitle({ t: tiBody.querySelector(".ti-t").value.trim(), s: tiBody.querySelector(".ti-s").value.trim() });
+        tiBody.querySelector(".ti-reset").onclick = () => setTitle(null);
+        tiBody.dataset.ready = "1";
+      }
+      renderFactions(); renderTripOut(); refreshSessionBox(); status(net.status || ""); applyTitle(titleState);
+    }
     map.on("click", (e) => { if (!brush.on) return; const f = map.queryRenderedFeatures(e.point, { layers: ["sector-fill"] })[0]; if (!f) return; setSector(D.sectors[f.properties.i].n, brush.c, brush.o); });
 
-    injectLayers(); applyAll(); applyPowers(); drawNotes();
+    buildWarUI(); applyAll(); applyPowers(); drawNotes();
     if (location.hostname.endsWith("github.io") && !window.GBWAR_SERVER && !qs.get("server")) status("Sessões: use a versão no Render ou ?server=URL.");
     const joinCode = qs.get("sala") || qs.get("room");
     if (joinCode) connectRoom(joinCode, net.name || "Jogador");

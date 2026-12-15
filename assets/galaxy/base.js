@@ -11,7 +11,7 @@
   "use strict";
   const D = window.GBASE;
   const fail = (m) => document.body.insertAdjacentHTML("beforeend", `<p style="position:fixed;top:80px;left:20px;color:#fca5a5">${m}</p>`);
-  if (!D || !window.maplibregl) return fail("The map data or the map library could not be read.");
+  if (!D || !window.maplibregl) return fail("Não foi possível ler os dados do mapa ou a biblioteca do mapa.");
   const WIN = D.window;
   const toLL = (x, y) => { const c = new maplibregl.MercatorCoordinate((x - WIN.x0) / WIN.span, (y - WIN.y0) / WIN.span); const p = c.toLngLat(); return [p.lng, p.lat]; };
   const fromLL = (ll) => { const c = maplibregl.MercatorCoordinate.fromLngLat(ll); return [c.x * WIN.span + WIN.x0, c.y * WIN.span + WIN.y0]; };
@@ -19,7 +19,7 @@
   const sqName = (x, y) => `${String.fromCharCode(67 + Math.floor(x))}-${Math.floor(y)}`;
   const KEY = "gb-state-" + (D.era || "base") + (D.public ? "-pub" : "");
   const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } })();
-  const ON = Object.assign({ art: true, regions: true, sectors: true, grid: true, routes_super: true, routes_major: true, routes_minor: true, routes_secret: true, worlds: true, approx: true, labels: true, era: true, flash: true, features: true, faults: false }, saved && saved.on);
+  const ON = Object.assign({ art: true, regions: true, sectors: true, grid: true, routes_super: true, routes_major: true, routes_minor: true, routes_secret: true, mundos: true, approx: true, labels: true, era: true, flash: true, features: true, faults: false }, saved && saved.on);
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ on: ON })); } catch (e) { /* private */ } };
 
   // ------------------------------------------------------------------ the region colours: one quiet analogous family (design 4.5), the Core warm
@@ -63,7 +63,7 @@
   const flashF = E ? E.flashpoints.map((f, i) => ({ type: "Feature", properties: { i, n: f.n, what: f.what }, geometry: { type: "Point", coordinates: toLL(f.x, f.y) } })) : [];
   const beyondF = E ? E.beyond.map((b) => ({ type: "Feature", properties: { n: b.n, note: b.note }, geometry: { type: "Point", coordinates: toLL(b.x, b.y) } })) : [];
   const featF = D.features.map((f) => ({ type: "Feature", properties: { n: f.n }, geometry: { type: "Point", coordinates: toLL(f.x, f.y) } }));
-  // the era's seats: each power's capital (its seat world's position), drawn with the main map's capital medallion (2026-12-09, his words: "do the base
+  // a era's seats: each power's capital (its seat world's position), drawn with the main map's capital medallion (2026-12-09, his words: "do the base
   // pages icons too")
   const seatF = E ? E.powers.filter((p) => p.seat).map((p) => ({ type: "Feature", properties: { n: p.seat[0], pw: p.n }, geometry: { type: "Point", coordinates: toLL(p.seat[1], p.seat[2]) } })) : [];
   const faultF = D.faults.filter((f) => f.x != null).map((f, i) => ({ type: "Feature", properties: { i: D.faults.indexOf(f), k: f.k, n: f.n }, geometry: { type: "Point", coordinates: toLL(f.x, f.y) } }));
@@ -87,7 +87,7 @@
       art: { type: "raster", tiles: ["gbart://{z}/{x}/{y}"], tileSize: 256, minzoom: 0, maxzoom: D.art.max_zoom },
       regions: { type: "geojson", data: fc(regionF) }, regionLines: { type: "geojson", data: fc(regionLineF) }, regionLabels: { type: "geojson", data: fc(regionLabF) },
       sectors: { type: "geojson", data: fc(sectorF), promoteId: "i" }, sectorLabels: { type: "geojson", data: fc(sectorLabF) }, ghosts: { type: "geojson", data: fc(ghostF) },
-      worlds: { type: "geojson", data: fc(worldF), promoteId: "i" }, routes: { type: "geojson", data: fc(routeF), promoteId: "i" },
+      mundos: { type: "geojson", data: fc(worldF), promoteId: "i" }, routes: { type: "geojson", data: fc(routeF), promoteId: "i" },
       grid: { type: "geojson", data: fc(gridF) }, gridLabels: { type: "geojson", data: fc(gridLabF) },
       powers: { type: "geojson", data: fc(powerF) }, powerLabels: { type: "geojson", data: fc(powerLabF) }, marks: { type: "geojson", data: fc(markF) },
       flash: { type: "geojson", data: fc(flashF) }, seats: { type: "geojson", data: fc(seatF) }, beyond: { type: "geojson", data: fc(beyondF) }, features: { type: "geojson", data: fc(featF) }, faults: { type: "geojson", data: fc(faultF) } },
@@ -118,7 +118,7 @@
       { id: "route-secret", type: "line", source: "routes", filter: ["in", ["get", "cls"], ["literal", ["secret", "restricted"]]], minzoom: 2.6, layout: { "line-cap": "round", visibility: vis("routes_secret") }, paint: { "line-color": ["match", ["get", "cls"], "secret", "#d8b4fe", "#fca5a5"], "line-width": 1, "line-opacity": 0.75, "line-dasharray": [2, 2] } },
       { id: "route-hit", type: "line", source: "routes", paint: { "line-color": "#000", "line-width": 10, "line-opacity": 0 } },
       { id: "fault-dot", type: "circle", source: "faults", layout: { visibility: vis("faults") }, paint: { "circle-radius": 6, "circle-color": "rgba(239,68,68,.15)", "circle-stroke-color": "#f87171", "circle-stroke-width": 1.6 } },
-      // the worlds: dots coloured by region (the DK poster), by rank; a world known only by its square drawn HOLLOW and only at deep zoom (design 3.3)
+      // the mundos: dots coloured by region (the DK poster), by rank; a world known only by its square drawn HOLLOW and only at deep zoom (design 3.3)
       { id: "world-approx", type: "circle", source: "worlds", filter: ["==", ["get", "k"], 2], minzoom: 4.2, layout: { visibility: ON.worlds && ON.approx ? "visible" : "none" }, paint: { "circle-radius": 2.4, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": ["get", "c"], "circle-stroke-width": 1, "circle-stroke-opacity": 0.8 } },
       { id: "world-dot", type: "circle", source: "worlds", filter: ["all", ["<", ["get", "k"], 2], ["any", ["==", ["get", "rank"], 0], [">=", ["zoom"], ["match", ["get", "rank"], 1, 0.9, 2.3]]]], layout: { visibility: vis("worlds") }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, ["match", ["get", "rank"], 0, 2.4, 1.6], 6, ["match", ["get", "rank"], 0, 5, 1, 4, 3]], "circle-color": ["get", "c"], "circle-stroke-color": "#ffffff", "circle-stroke-width": ["match", ["get", "rank"], 0, 1, 0.5], "circle-stroke-opacity": 0.85 } },
       { id: "world-sel", type: "circle", source: "worlds", filter: ["==", ["get", "i"], -1], paint: { "circle-radius": 9, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#fff", "circle-stroke-width": 2 } },
@@ -169,7 +169,7 @@
     if (!CLEAN) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
     map.once("load", () => { GB.load = performance.now() - GB.t0; });
     map.once("idle", () => { GB.ready = true; GB.idle = performance.now() - GB.t0; });
-    const foot = () => { const c = map.getCenter(), g = fromLL([c.lng, c.lat]); document.getElementById("gb-scale").textContent = `zoom ${map.getZoom().toFixed(1)} · 1 square = 5,000 light-years`; try { localStorage.setItem(KEY, JSON.stringify({ on: ON, view: [g[0], g[1], map.getZoom()] })); } catch (e) { /* */ } };
+    const foot = () => { const c = map.getCenter(), g = fromLL([c.lng, c.lat]); document.getElementById("gb-scale").textContent = `zoom ${map.getZoom().toFixed(1)} · 1 quadrado = 5.000 anos-luz`; try { localStorage.setItem(KEY, JSON.stringify({ on: ON, view: [g[0], g[1], map.getZoom()] })); } catch (e) { /* */ } };
     map.on("moveend", foot);
     map.on("moveend", () => { const c = map.getCenter(), g = fromLL([c.lng, c.lat]); const h = `v=${g[0].toFixed(3)},${g[1].toFixed(3)},${map.getZoom().toFixed(2)}${CLEAN ? "&clean" : ""}`; history.replaceState(null, "", "#" + h); GB.link = location.href; });
     map.on("mousemove", (e) => { const g = fromLL([e.lngLat.lng, e.lngLat.lat]); document.getElementById("gb-at").textContent = g[0] >= 0 && g[0] < D.grid.cols && g[1] >= 1 && g[1] < D.grid.rows ? `${sqName(g[0], g[1])}  (${g[0].toFixed(2)}, ${g[1].toFixed(2)})` : ""; });
@@ -194,50 +194,50 @@
   const panel = document.getElementById("gb-panel"), body = document.getElementById("gb-panel-body");
   document.getElementById("gb-panel-x").onclick = () => closePanel();
   function closePanel() { panel.hidden = true; GB.sel = null; if (GB.map) { GB.map.setFilter("world-sel", ["==", ["get", "i"], -1]); GB.map.setFilter("sector-sel", ["==", ["get", "i"], -1]); } }
-  function open(html, copy) { body.innerHTML = html + `<p><button class="gb-copy">${D.public ? "Copy" : "Copy for the assistant"}</button> <span class="gb-copied" hidden>copied</span></p>`; panel.hidden = false; GB.panelCopy = copy; body.querySelector(".gb-copy").onclick = () => copyText(copy).then(() => { const s = body.querySelector(".gb-copied"); s.hidden = false; setTimeout(() => { s.hidden = true; }, 1500); }); }
-  const kindWord = ["plate: read off the Essential Atlas galaxy plate's dot (registered by its printed grid)", "hand: the fan table's hand-placed row (private copy only)", "square: only its square is known; drawn inside its sector's part of the square"];
-  const where = () => { const m = GB.map, c = m.getCenter(), g = fromLL([c.lng, c.lat]); return `view: centre ${g[0].toFixed(2)}, ${g[1].toFixed(2)} (${sqName(g[0], g[1])}), zoom ${m.getZoom().toFixed(2)}; link: ${location.href.split("#")[0]}#v=${g[0].toFixed(3)},${g[1].toFixed(3)},${m.getZoom().toFixed(2)}`; };
-  const buildLine = () => `map: the base map (tools/library/galaxybase.mjs, tools/library/assets/galaxy/base.js), built ${D.built}${D.public ? ", public copy" : ""}; era ${D.era ? D.era.id : "none"}`;
+  function open(html, copy) { body.innerHTML = html + `<p><button class="gb-copy">${D.public ? "Copiar" : "Copiar para o assistente"}</button> <span class="gb-copied" hidden>copiado</span></p>`; panel.hidden = false; GB.panelCopy = copy; body.querySelector(".gb-copy").onclick = () => copyText(copy).then(() => { const s = body.querySelector(".gb-copied"); s.hidden = false; setTimeout(() => { s.hidden = true; }, 1500); }); }
+  const kindWord = ["placa: lido do ponto da placa da galáxia do Essential Atlas (registrado pela grade impressa)", "manual: a linha colocada à mão pela tabela de fãs (só na cópia privada)", "quadrado: só o quadrado é conhecido; desenhado dentro da parte do quadrado do seu setor"];
+  const where = () => { const m = GB.map, c = m.getCenter(), g = fromLL([c.lng, c.lat]); return `visão: centro ${g[0].toFixed(2)}, ${g[1].toFixed(2)} (${sqName(g[0], g[1])}), zoom ${m.getZoom().toFixed(2)}; link: ${location.href.split("#")[0]}#v=${g[0].toFixed(3)},${g[1].toFixed(3)},${m.getZoom().toFixed(2)}`; };
+  const buildLine = () => `mapa: o mapa-base (tools/library/galaxybase.mjs, tools/library/assets/galaxy/base.js), gerado em ${D.built}${D.public ? ", cópia pública" : ""}; era ${D.era ? D.era.id : "none"}`;
   function showWorld(i) {
     const w = D.worlds[i]; GB.sel = { kind: "world", i }; GB.map.setFilter("world-sel", ["==", ["get", "i"], i]);
     const routes = D.routes.filter((r) => r.stops.includes(w[0])).map((r) => r.n);
     const powers = D.era ? D.era.powers.filter((p) => p.sectors.includes(w[6])).map((p) => p.n) : [];
-    const lines = [["Square", w[5]], ["Sector", w[6] || "-"], ["Region", w[7] || "-"], ["Position", `${w[1]}, ${w[2]}`], ["Kind", kindWord[w[3]]], ["On routes", routes.join(", ") || "-"], ["In " + (D.era ? D.era.date : "the era"), powers.join(", ") || "-"]];
+    const lines = [["Quadrado", w[5]], ["Setor", w[6] || "-"], ["Região", w[7] || "-"], ["Posição", `${w[1]}, ${w[2]}`], ["Tipo", kindWord[w[3]]], ["Nas rotas", rotas.join(", ") || "-"], ["Em " + (D.era ? D.era.date : "a era"), powers.join(", ") || "-"]];
     open(`<h2>${esc(w[0])}</h2><table>${lines.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>${w[10] ? `<p class="gb-disagree">${esc(w[10])}</p>` : ""}`,
-      [`WORLD ${w[0]}`, `galaxy table row ${w[8]} (data/galaxy/systems.json rows[id=${w[8]}]; pos kind ${["plate", "hand", "square"][w[3]]})`, ...lines.map(([k, v]) => `${k}: ${v}`), w[3] === 0 ? "position source: data/galaxy/base/positions.json (the Atlas galaxy plate, tools/galaxy-base/*)" : "", where(), buildLine()].filter(Boolean).join("\n"));
+      [`MUNDO ${w[0]}`, `linha da tabela da galáxia ${w[8]} (data/galaxy/systems.json rows[id=${w[8]}]; tipo de posição ${["plate", "hand", "square"][w[3]]})`, ...lines.map(([k, v]) => `${k}: ${v}`), w[3] === 0 ? "fonte da posição: data/galaxy/base/positions.json (the Atlas galaxy plate, tools/galaxy-base/*)" : "", where(), buildLine()].filter(Boolean).join("\n"));
   }
   function showSector(i) {
     const s = D.sectors[i]; GB.sel = { kind: "sector", i }; GB.map.setFilter("sector-sel", ["==", ["get", "i"], i]);
     const ws = D.worlds.filter((w) => w[6] === s.n); const powers = D.era ? D.era.powers.filter((p) => p.sectors.includes(s.n)).map((p) => p.n) : [];
-    const lines = [["Region", D.regions[s.r] ? D.regions[s.r].n : "-"], ["Area", `${s.a} squares`], ["Worlds", `${ws.length} (${ws.filter((w) => w[3] < 2).length} placed)`], ["Held in " + (D.era ? D.era.date : "the era"), powers.join(", ") || "-"], ["Shape", s.derived === false ? `TRACED off the official sector map of the ${({ "outer-rim": "Outer Rim", "mid-rim": "Mid Rim", "expansion-region": "Expansion Region" })[s.traced] || s.traced} (solid edge)` : "DERIVED from the official appendix's membership (dashed edge)"]];
-    open(`<h2>${esc(s.n.replace(/\*$/, ""))} sector</h2><table>${lines.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table><p class="dim">${ws.slice(0, 40).map((w) => esc(w[0])).join(", ")}${ws.length > 40 ? " ..." : ""}</p>`,
-      [`SECTOR ${s.n}`, `data/galaxy/sector-shapes.json sectors["${s.n}"] (tools/galaxy-base/partition.py)`, ...lines.map(([k, v]) => `${k}: ${v}`), `worlds: ${ws.map((w) => w[0]).join(", ")}`, where(), buildLine()].join("\n"));
+    const lines = [["Região", D.regions[s.r] ? D.regions[s.r].n : "-"], ["Área", `${s.a} quadrados`], ["Mundos", `${ws.length} (${ws.filter((w) => w[3] < 2).length} posicionados)`], ["Dominado em " + (D.era ? D.era.date : "a era"), powers.join(", ") || "-"], ["Forma", s.derived === false ? `TRAÇADO do mapa oficial de setores de ${({ "outer-rim": "Outer Rim", "mid-rim": "Mid Rim", "expansion-region": "Expansion Region" })[s.traced] || s.traced} (borda sólida)` : "DERIVADO da lista do apêndice oficial (borda tracejada)"]];
+    open(`<h2>Setor ${esc(s.n.replace(/\*$/, ""))}</h2><table>${lines.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table><p class="dim">${ws.slice(0, 40).map((w) => esc(w[0])).join(", ")}${ws.length > 40 ? " ..." : ""}</p>`,
+      [`SETOR ${s.n}`, `data/galaxy/sector-shapes.json sectors["${s.n}"] (tools/galaxy-base/partition.py)`, ...lines.map(([k, v]) => `${k}: ${v}`), `mundos: ${ws.map((w) => w[0]).join(", ")}`, where(), buildLine()].join("\n"));
   }
   function showRoute(i) {
     const r = D.routes[i];
-    const lines = [["Class", r.c], ["Stops", r.stops.join(" → ")], ["Line", r.approx ? "approximate: fewer than two stops are placed" : "centripetal Catmull-Rom through its plate-placed stops"]];
-    open(`<h2>${esc(r.n)}</h2><table>${lines.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>`, [`ROUTE ${r.n}`, `data/galaxy/base/routes.json routes[id=${r.id}] (tools/galaxy-base/routes.mjs; stops from data/lanes/star-wars.json and data/galaxy/base/routes-atlas.json)`, ...lines.map(([k, v]) => `${k}: ${v}`), where(), buildLine()].join("\n"));
+    const lines = [["Classe", r.c], ["Paradas", r.stops.join(" → ")], ["Linha", r.approx ? "aproximada: menos de duas paradas estão posicionadas" : "Catmull-Rom centrípeta pelas paradas posicionadas na placa"]];
+    open(`<h2>${esc(r.n)}</h2><table>${lines.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>`, [`ROTA ${r.n}`, `data/galaxy/base/routes.json routes[id=${r.id}] (tools/galaxy-base/routes.mjs; stops from data/lanes/star-wars.json and data/galaxy/base/routes-atlas.json)`, ...lines.map(([k, v]) => `${k}: ${v}`), where(), buildLine()].join("\n"));
   }
   function showFault(i) {
     const f = D.faults[i];
-    open(`<h2 class="gb-fault">A fault</h2><table><tr><th>Kind</th><td>${esc(f.k)}</td></tr><tr><th>What</th><td>${esc(f.n)}</td></tr><tr><th>Evidence</th><td>${esc(f.why)}</td></tr><tr><th>File</th><td>${esc(f.file)}${f.row ? " row " + esc(f.row) : ""}</td></tr></table>`,
-      [`FAULT ${f.k}: ${f.n}`, `evidence: ${f.why}`, `file: ${f.file}${f.row ? " row " + f.row : ""}`, f.x != null ? `at ${f.x}, ${f.y} (${sqName(f.x, f.y)})` : "", where(), buildLine()].filter(Boolean).join("\n"));
+    open(`<h2 class="gb-fault">Uma falha</h2><table><tr><th>Tipo</th><td>${esc(f.k)}</td></tr><tr><th>O quê</th><td>${esc(f.n)}</td></tr><tr><th>Evidência</th><td>${esc(f.why)}</td></tr><tr><th>Arquivo</th><td>${esc(f.file)}${f.row ? " linha " + esc(f.row) : ""}</td></tr></table>`,
+      [`FALHA ${f.k}: ${f.n}`, `evidência: ${f.why}`, `arquivo: ${f.file}${f.row ? " linha " + f.row : ""}`, f.x != null ? `at ${f.x}, ${f.y} (${sqName(f.x, f.y)})` : "", where(), buildLine()].filter(Boolean).join("\n"));
   }
-  const viewText = () => { const m = GB.map, b = m.getBounds(), a = fromLL([b.getWest(), b.getNorth()]), z = fromLL([b.getEast(), b.getSouth()]); return [`VIEW of the 4 ABY base map`, where(), `shows squares ${sqName(Math.max(0, a[0]), Math.max(1, a[1]))} to ${sqName(Math.min(20.9, z[0]), Math.min(21.9, z[1]))}`, `layers on: ${Object.keys(ON).filter((k) => ON[k]).join(", ")}`, GB.sel ? `selected: ${GB.sel.kind} ${GB.sel.i}` : "", buildLine()].filter(Boolean).join("\n"); };
+  const viewText = () => { const m = GB.map, b = m.getBounds(), a = fromLL([b.getWest(), b.getNorth()]), z = fromLL([b.getEast(), b.getSouth()]); return [`VISÃO do mapa-base`, where(), `mostra os quadrados ${sqName(Math.max(0, a[0]), Math.max(1, a[1]))} a ${sqName(Math.min(20.9, z[0]), Math.min(21.9, z[1]))}`, `camadas ativas: ${Object.keys(ON).filter((k) => ON[k]).join(", ")}`, GB.sel ? `selecionado: ${GB.sel.kind} ${GB.sel.i}` : "", buildLine()].filter(Boolean).join("\n"); };
   // the Clipboard API, with the execCommand fallback for a page opened as a file (design 5)
   function copyText(t) { GB.lastCopy = t; const fb = () => { const ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) { /* */ } ta.remove(); }; try { return navigator.clipboard ? navigator.clipboard.writeText(t).catch(fb) : Promise.resolve(fb()); } catch (e) { fb(); return Promise.resolve(); } }
   GB.copyText = copyText; GB.viewText = () => viewText();
   GB.show = { world: (i) => showWorld(i), sector: (i) => showSector(i), route: (i) => showRoute(i), fault: (i) => showFault(i) };
 
   // ------------------------------------------------------------------ the layers panel (toggles) and the legend
-  const LAYERS = [["Base", [["art", "Galaxy art"], ["regions", "Regions"], ["sectors", "Sectors (traced edges solid, DERIVED dashed; a faint dashed ghost where official records disagree)"], ["grid", "Grid"], ["features", "Nebulae and features"]]],
-    ["Routes", [["routes_super", "The great routes"], ["routes_major", "Major routes"], ["routes_minor", "Minor lanes"], ["routes_secret", "Secret and restricted"]]],
-    ["Worlds", [["worlds", "Placed worlds"], ["approx", "Worlds known only by square (deep zoom, hollow)"], ["labels", "Names"]]],
-    ...(D.era ? [["Era: " + D.era.date, [["era", "The powers"], ["flash", "Flashpoints"]]]] : []),
-    ...(D.public ? [] : [["Faults (out of game)", [["faults", `The data's own problems (${D.faults.length})`]]]])];
+  const LAYERS = [["Base", [["art", "Arte da galáxia"], ["regions", "Regiões"], ["sectors", "Setores (bordas traçadas sólidas, DERIVADAS tracejadas; um fantasma tracejado fraco onde os registros oficiais divergem)"], ["grid", "Grade"], ["features", "Nebulosas e acidentes"]]],
+    ["Rotas", [["routes_super", "As grandes rotas"], ["routes_major", "Rotas principais"], ["routes_minor", "Rotas menores"], ["routes_secret", "Secretas e restritas"]]],
+    ["Mundos", [["worlds", "Mundos posicionados"], ["approx", "Mundos conhecidos só pelo quadrado (zoom profundo, vazios)"], ["labels", "Nomes"]]],
+    ...(D.era ? [["Era: " + D.era.date, [["era", "Os poderes"], ["flash", "Pontos de conflito"]]]] : []),
+    ...(D.public ? [] : [["Falhas (fora do jogo)", [["faults", `Problemas dos próprios dados (${D.faults.length})`]]]])];
   const LAYER_IDS = { art: ["art"], regions: ["region-fill", "region-glow", "region-line", "region-label"], sectors: ["sector-fill", "sector-line", "sector-line-derived", "sector-label", "ghost-fill", "ghost-line"], grid: ["grid", "grid-label"], features: ["feature-label", "feature-icon"],
     routes_super: ["route-super", "route-glow", "route-label"], routes_major: ["route-major", "route-glow", "route-label"], routes_minor: ["route-minor"], routes_secret: ["route-secret"],
-    worlds: ["world-dot", "world-label"], approx: ["world-approx", "world-label-3"], labels: ["world-label", "world-label-3", "sector-label", "region-label", "route-label"], era: ["power-fill", "power-line", "power-label", "mark-ring", "beyond-label", "seat-icon"], flash: ["flash-icon", "flash-label"], faults: ["fault-dot"] };
+    mundos: ["world-dot", "world-label"], approx: ["world-approx", "world-label-3"], labels: ["world-label", "world-label-3", "sector-label", "region-label", "route-label"], era: ["power-fill", "power-line", "power-label", "mark-ring", "beyond-label", "seat-icon"], flash: ["flash-icon", "flash-label"], faults: ["fault-dot"] };
   function applyVis() {
     const m = GB.map; if (!m) return;
     const on = (id) => { for (const [k, ids] of Object.entries(LAYER_IDS)) if (ids.includes(id) && !ON[k]) return false; if (id === "route-glow") return ON.routes_super || ON.routes_major; if (id === "route-label") return ON.labels && (ON.routes_super || ON.routes_major); return true; };
@@ -245,9 +245,9 @@
   }
   function buildLayers() {
     const box = document.getElementById("gb-layers");
-    const counts = `<p class="dim">${D.counts.plate} worlds placed off the Atlas plate${D.public ? "" : `, ${D.counts.hand} by the fan table`}, ${D.counts.square} by square only; ${D.counts.sectors} sectors, ${D.counts.routes} routes.</p>`;
+    const counts = `<p class="dim">${D.counts.plate} mundos posicionados fora da placa do Atlas${D.public ? "" : `, ${D.counts.hand} pela tabela de fãs`}, ${D.counts.square} só pelo quadrado; ${D.counts.sectors} setores, ${D.counts.routes} rotas.</p>`;
     box.innerHTML = LAYERS.map(([h, items]) => `<h3>${esc(h)}</h3>` + items.map(([k, l]) => `<label><input type="checkbox" data-k="${k}"${ON[k] ? " checked" : ""}> ${esc(l)}</label>`).join("")).join("") +
-      (D.era ? `<h3>The powers, ${esc(D.era.date)}</h3>` + D.era.powers.map((p) => `<div class="gb-key"><i style="background:${p.colour}"></i>${esc(p.n)}</div>`).join("") + `<p class="dim">${esc("DERIVED from the Atlas era plates and the appendix; the plates decide.")}</p>` : "") +
+      (D.era ? `<h3>Os poderes, ${esc(D.era.date)}</h3>` + D.era.powers.map((p) => `<div class="gb-key"><i style="background:${p.colour}"></i>${esc(p.n)}</div>`).join("") + `<p class="dim">${esc("DERIVADO das placas de era do Atlas e do apêndice; as placas decidem.")}</p>` : "") +
       `<h3>Regions</h3>` + D.regions.map((g) => `<div class="gb-key"><i style="background:${rc(g.n)}"></i>${esc(g.n)}</div>`).join("") + counts;
     box.querySelectorAll("input[data-k]").forEach((c) => c.addEventListener("change", () => { ON[c.dataset.k] = c.checked; applyVis(); save(); }));
     const btn = document.getElementById("gb-layers-btn"); btn.onclick = () => { box.hidden = !box.hidden; btn.setAttribute("aria-expanded", String(!box.hidden)); };
@@ -256,10 +256,11 @@
   }
   GB.setLayer = (k, v) => { ON[k] = !!v; const c = document.querySelector(`#gb-layers input[data-k="${k}"]`); if (c) c.checked = !!v; applyVis(); };
 
-  // ------------------------------------------------------------------ search: worlds first on a tie (the old map's ranking fault), then sectors, regions, routes
+  // ------------------------------------------------------------------ search: worlds first on a tie (the old map's ranking fault), then setores, regions, routes
   function buildSearch() {
     const q = document.getElementById("gb-q"), ul = document.getElementById("gb-hits");
     const items = [...D.worlds.map((w, i) => ({ t: w[0], k: "world", i, s: w[4] })), ...D.sectors.map((s, i) => ({ t: s.n.replace(/\*$/, ""), k: "sector", i, s: 5 })), ...D.regions.map((g, i) => ({ t: g.n, k: "region", i, s: 6 })), ...D.routes.map((r, i) => ({ t: r.n, k: "route", i, s: 7 }))];
+    const KIND_PT = { world: "mundo", sector: "setor", region: "região", route: "rota" };
     const go = (it) => { const m = GB.map; ul.hidden = true; q.value = it.t;
       if (it.k === "world") { const w = D.worlds[it.i]; m.flyTo({ center: toLL(w[1], w[2]), zoom: Math.max(m.getZoom(), w[3] === 2 ? 5.8 : 4.4), duration: 700 }); showWorld(it.i); }
       else if (it.k === "sector") { const s = D.sectors[it.i]; m.flyTo({ center: toLL(s.c[0], s.c[1]), zoom: Math.max(m.getZoom(), 4.2), duration: 700 }); showSector(it.i); }
@@ -268,7 +269,7 @@
     q.addEventListener("input", () => {
       const v = q.value.trim().toLowerCase(); if (v.length < 2) { ul.hidden = true; return; }
       const hits = items.filter((it) => it.t.toLowerCase().includes(v)).sort((a, b) => (a.t.toLowerCase().startsWith(v) ? 0 : 1) - (b.t.toLowerCase().startsWith(v) ? 0 : 1) || a.s - b.s || a.t.length - b.t.length).slice(0, 12);
-      ul.innerHTML = hits.map((it, k) => `<li data-k="${k}"><b>${esc(it.t)}</b> <span>${it.k}${it.k === "world" ? " · " + esc(D.worlds[it.i][5]) : ""}</span></li>`).join(""); ul.hidden = !hits.length;
+      ul.innerHTML = hits.map((it, k) => `<li data-k="${k}"><b>${esc(it.t)}</b> <span>${KIND_PT[it.k]}${it.k === "world" ? " · " + esc(D.worlds[it.i][5]) : ""}</span></li>`).join(""); ul.hidden = !hits.length;
       ul.querySelectorAll("li").forEach((li) => li.addEventListener("click", () => go(hits[+li.dataset.k])));
       GB.hits = hits.map((h) => h.t);
     });
