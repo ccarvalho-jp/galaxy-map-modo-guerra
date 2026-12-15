@@ -10,7 +10,7 @@ const useRedis = !!(URL_ && TOKEN);
 
 const DIR = path.join(__dirname, ".data");
 const FILE = path.join(DIR, "rooms.json");
-const TTL_S = 60 * 60 * 24 * 14; // salas vivem 14 dias sem uso
+const TTL_S = 60 * 60 * 24 * 180; // salas vivem 180 dias sem uso (renovado a cada gravação)
 const key = (code) => `gbwar:room:${code}`;
 
 fs.mkdirSync(DIR, { recursive: true });

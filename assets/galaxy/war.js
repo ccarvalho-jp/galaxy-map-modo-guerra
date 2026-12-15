@@ -6,12 +6,12 @@
   const KEY = "gb-war-v1";
   const NAME_KEY = "gb-war-name";
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  let ST = { sectors: {}, powers: {} };
-  try { const j = JSON.parse(localStorage.getItem(KEY) || "null"); if (j) ST = { sectors: j.sectors || {}, powers: j.powers || {} }; } catch (e) { /* */ }
+  let ST = { sectors: {}, powers: {}, notes: {} };
+  try { const j = JSON.parse(localStorage.getItem(KEY) || "null"); if (j) ST = { sectors: j.sectors || {}, powers: j.powers || {}, notes: j.notes || {} }; } catch (e) { /* */ }
   let SESSION = false;
   const save = () => { if (SESSION) return; try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { /* */ } };
   const css = document.createElement("style");
-  css.textContent = `.gb-war h3{margin:10px 0 4px}.gb-war select,.gb-war button{background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 8px;font:inherit;cursor:pointer;margin:2px 4px 2px 0}.gb-war button:hover{border-color:#93c5fd;color:#fff}.gb-war button:disabled{opacity:.45;cursor:not-allowed}.gb-war input[type=color]{width:32px;height:24px;padding:0;border:1px solid rgba(148,163,184,.35);background:none;vertical-align:middle;cursor:pointer}.gb-war .row{display:flex;align-items:center;gap:8px;padding:2px 0;color:#cbd5e1;font-size:14px}.gb-war .dim{color:#94a3b8;font-size:12px}.gb-war .srow{display:flex;gap:4px;margin:3px 0}.gb-war .srow input{flex:1;min-width:0;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 6px;font:inherit}.gb-war .srow input.s-code{text-transform:uppercase;letter-spacing:.12em;max-width:110px;flex:none}.gb-war .srow input:disabled{opacity:.6}`;
+  css.textContent = `.gb-war h3{margin:10px 0 4px}.gb-war select,.gb-war button{background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 8px;font:inherit;cursor:pointer;margin:2px 4px 2px 0}.gb-war button:hover{border-color:#93c5fd;color:#fff}.gb-war button:disabled{opacity:.45;cursor:not-allowed}.gb-war input[type=color]{width:32px;height:24px;padding:0;border:1px solid rgba(148,163,184,.35);background:none;vertical-align:middle;cursor:pointer}.gb-war .row{display:flex;align-items:center;gap:8px;padding:2px 0;color:#cbd5e1;font-size:14px}.gb-war .dim{color:#94a3b8;font-size:12px}.gb-war .srow{display:flex;gap:4px;margin:3px 0}.gb-war .srow input{flex:1;min-width:0;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 6px;font:inherit}.gb-war .srow input.s-code{text-transform:uppercase;letter-spacing:.12em;max-width:110px;flex:none}.gb-war .srow input:disabled{opacity:.6}.gb-war textarea{width:100%;box-sizing:border-box;min-height:74px;max-height:200px;resize:vertical;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:6px;font-size:13px;line-height:1.35;font-family:inherit}.gb-war .meta{font-size:11px;color:#94a3b8}`;
   document.head.appendChild(css);
 
   function start() {
@@ -19,6 +19,7 @@
     if (!map || !D || !D.era || !document.querySelector("#gb-layers h3") || !map.isStyleLoaded()) return setTimeout(start, 300);
     const powers = D.era.powers, idx = new Map(D.sectors.map((s, i) => [s.n, i]));
     const powerByName = (n) => powers.find((p) => p.n === n);
+    const worldByName = new Map(D.worlds.map((w) => [w[0], w]));
     const era = D.era.id;
 
     // ---- a sessao: servidor, socket e estado
@@ -33,9 +34,24 @@
       "fill-color": ["to-color", ["coalesce", ["feature-state", "wc"], "#000000"]],
       "fill-opacity": ["case", ["==", ["typeof", ["feature-state", "wc"]], "string"], 0.5, 0] } }, "sector-line");
 
+    // ---- marcador: anel dourado nos mundos que tem nota
+    if (!map.getSource("warnotes")) map.addSource("warnotes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    if (!map.getLayer("war-note")) map.addLayer({ id: "war-note", type: "circle", source: "warnotes", paint: {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 5, 6, 9],
+      "circle-color": "rgba(0,0,0,0)",
+      "circle-stroke-color": "#fbbf24",
+      "circle-stroke-width": 1.6,
+      "circle-stroke-opacity": 0.95 } }, map.getLayer("world-label") ? "world-label" : undefined);
+    const drawNotes = () => {
+      const s = map.getSource("warnotes"); if (!s) return;
+      const feats = [];
+      for (const n of Object.keys(ST.notes)) { const w = worldByName.get(n); if (w) feats.push({ type: "Feature", properties: { n }, geometry: { type: "Point", coordinates: GB.toLL(w[1], w[2]) } }); }
+      s.setData({ type: "FeatureCollection", features: feats });
+    };
+
     const applySector = (name, c, o) => { const i = idx.get(name); if (i == null) return; if (c) { ST.sectors[name] = { c, o: o || "" }; map.setFeatureState({ source: "sectors", id: i }, { wc: c }); } else { delete ST.sectors[name]; map.removeFeatureState({ source: "sectors", id: i }, "wc"); } };
     const applyAll = () => { for (const n of Object.keys(ST.sectors)) { const i = idx.get(n); if (i != null) map.setFeatureState({ source: "sectors", id: i }, { wc: ST.sectors[n].c }); } };
-    function applyFull(state) { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST = { sectors: (state && state.sectors) || {}, powers: (state && state.powers) || {} }; applyAll(); applyPowers(); }
+    function applyFull(state) { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST = { sectors: (state && state.sectors) || {}, powers: (state && state.powers) || {}, notes: (state && state.notes) || {} }; applyAll(); applyPowers(); drawNotes(); }
 
     // ---- cor dos poderes (preenchimento, rotulos, marcas e legenda)
     function applyPowers() {
@@ -51,12 +67,23 @@
     const emit = (op) => { if (net.ws && net.ws.readyState === 1) { try { net.ws.send(JSON.stringify(op)); } catch (e) { /* */ } } };
     const setSector = (name, c, o) => { applySector(name, c, o); if (SESSION) emit({ t: "paint", sector: name, c: c || null, o: o || "" }); else save(); };
     const setPower = (id, c) => { if (c) ST.powers[id] = c; else delete ST.powers[id]; applyPowers(); if (SESSION) emit({ t: "power", id, c: c || null }); else save(); };
-    const clearWar = () => { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST.powers = {}; applyPowers(); if (SESSION) emit({ t: "clear" }); else save(); };
-    const replaceWar = (state) => { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST = { sectors: (state && state.sectors) || {}, powers: (state && state.powers) || {} }; applyAll(); applyPowers(); if (SESSION) emit({ t: "replace", state: ST }); else save(); };
+    const setNote = (world, text, by) => {
+      const t = String(text == null ? "" : text).slice(0, 2000).trim(), who = String(by || "Jogador").slice(0, 120) || "Jogador";
+      if (t) ST.notes[world] = { text: t, by: who, at: Date.now() }; else delete ST.notes[world];
+      drawNotes();
+      if (SESSION) emit({ t: "note", world, text: t, by: who }); else save();
+    };
+    const clearWar = () => { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST.powers = {}; applyPowers(); drawNotes(); if (SESSION) emit({ t: "clear" }); else save(); };
+    const replaceWar = (state) => { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST = { sectors: (state && state.sectors) || {}, powers: (state && state.powers) || {}, notes: (state && state.notes) || {} }; applyAll(); applyPowers(); drawNotes(); if (SESSION) emit({ t: "replace", state: ST }); else save(); };
     function applyOp(op) {
       if (!op) return;
       if (op.t === "paint") applySector(op.sector, op.c, op.o);
       else if (op.t === "power") { if (op.c) ST.powers[op.id] = op.c; else delete ST.powers[op.id]; applyPowers(); }
+      else if (op.t === "note") {
+        const t = String(op.text == null ? "" : op.text).slice(0, 2000).trim();
+        if (t) ST.notes[op.world] = { text: t, by: op.by || "Jogador", at: Number(op.at) || Date.now() }; else delete ST.notes[op.world];
+        drawNotes();
+      }
       else if (op.t === "clear") { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST.powers = {}; applyPowers(); }
       else if (op.t === "replace") applyFull(op.state);
     }
@@ -147,7 +174,22 @@
       div.querySelector(".ok").onclick = () => { setSector(s.n, c.value, o.value); div.querySelector(".dim").textContent = "Dono atual na guerra: " + (o.value || "cor livre"); };
       div.querySelector(".rm").onclick = () => { setSector(s.n, null); div.querySelector(".dim").textContent = "Sem cor de guerra neste setor."; };
     }
-    const pb = document.getElementById("gb-panel-body"); if (pb) new MutationObserver(injectSector).observe(pb, { childList: true });
+    function fmtDate(at) { const d = new Date(Number(at) || 0); if (!Number.isFinite(d.getTime())) return "-"; return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0"); }
+    function injectWorld() {
+      const body = document.getElementById("gb-panel-body"); if (!body || !GB.sel || GB.sel.kind !== "world" || body.querySelector(".gb-war")) return;
+      const w = D.worlds[GB.sel.i]; if (!w) return;
+      const world = w[0], cur = ST.notes[world] || {}, div = document.createElement("div"); div.className = "gb-war";
+      const meta = cur.at ? "editado por " + esc(cur.by || "?") + " em " + fmtDate(cur.at) : "Sem nota.";
+      div.innerHTML = `<h3>Notas da campanha</h3><textarea class="nt" maxlength="2000" placeholder="Nota sobre ${esc(world)}…"></textarea><div class="row"><button class="ok">Salvar</button><span class="dim meta">${meta}</span></div>`;
+      body.appendChild(div);
+      const ta = div.querySelector(".nt"); ta.value = cur.text || "";
+      div.querySelector(".ok").onclick = () => {
+        setNote(world, ta.value, net.name || "Jogador");
+        const now = ST.notes[world];
+        div.querySelector(".meta").textContent = now ? "editado por " + (net.name || "Jogador") + " em " + fmtDate(now.at) : "Sem nota.";
+      };
+    }
+    const pb = document.getElementById("gb-panel-body"); if (pb) new MutationObserver(() => { injectSector(); injectWorld(); }).observe(pb, { childList: true });
 
     // ---- painel de camadas: sessao, pincel, cores dos poderes, exportar/importar
     const brush = { on: false, o: "", c: "#3b82f6" };
@@ -187,7 +229,7 @@
         const inp = r.querySelector("input"); inp.onchange = () => setPower(p.id, inp.value);
         r.querySelector("button").onclick = () => { setPower(p.id, null); inp.value = p._orig || p.colour; }; pw.appendChild(r); });
       div.querySelector(".ex").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, era, ...ST }, null, 1)], { type: "application/json" })); a.download = "guerra-galaxia.json"; a.click(); URL.revokeObjectURL(a.href); };
-      div.querySelector(".im").onclick = () => { const f = document.createElement("input"); f.type = "file"; f.accept = ".json,application/json"; f.onchange = () => f.files[0].text().then((t) => { const j = JSON.parse(t); replaceWar({ sectors: j.sectors || {}, powers: j.powers || {} }); box.querySelector(".gb-war").remove(); injectLayers(); }).catch(() => alert("Arquivo invalido.")); f.click(); };
+      div.querySelector(".im").onclick = () => { const f = document.createElement("input"); f.type = "file"; f.accept = ".json,application/json"; f.onchange = () => f.files[0].text().then((t) => { const j = JSON.parse(t); replaceWar({ sectors: j.sectors || {}, powers: j.powers || {}, notes: j.notes || {} }); box.querySelector(".gb-war").remove(); injectLayers(); }).catch(() => alert("Arquivo invalido.")); f.click(); };
       div.querySelector(".rs").onclick = () => { if (!confirm("Remover todas as cores de guerra e restaurar as cores dos poderes?")) return; clearWar(); box.querySelector(".gb-war").remove(); injectLayers(); };
       refreshSessionBox();
       status(net.status || "");
@@ -195,11 +237,11 @@
     new MutationObserver(injectLayers).observe(document.getElementById("gb-layers"), { childList: true });
     map.on("click", (e) => { if (!brush.on) return; const f = map.queryRenderedFeatures(e.point, { layers: ["sector-fill"] })[0]; if (!f) return; setSector(D.sectors[f.properties.i].n, brush.c, brush.o); });
 
-    injectLayers(); applyAll(); applyPowers();
+    injectLayers(); applyAll(); applyPowers(); drawNotes();
     if (location.hostname.endsWith("github.io") && !window.GBWAR_SERVER && !qs.get("server")) status("Sessões: use a versão no Render ou ?server=URL.");
     const joinCode = qs.get("sala") || qs.get("room");
     if (joinCode) connectRoom(joinCode, net.name || "Jogador");
-    window.GBWAR = { state: () => ST, setSector, applyPowers, session: () => net, leave: leaveRoom };
+    window.GBWAR = { state: () => ST, setSector, setNote, applyPowers, session: () => net, leave: leaveRoom };
   }
   start();
 })();

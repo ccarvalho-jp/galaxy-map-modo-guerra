@@ -56,7 +56,9 @@ Ou defina `window.GBWAR_SERVER = "https://<servico>.onrender.com"` antes de carr
 
 - **30 mensagens/s por conexão** — o excesso é ignorado (a conexão não cai).
 - **600 setores pintados por sala** (novos setores além disso são ignorados; cores de setores já pintados ainda podem mudar).
+- **400 notas por sala**; cada nota guarda até 2000 caracteres e o autor (até 120).
 - **20 salas por hora por IP** (`ROOMS_PER_HOUR` para ajustar).
+- Salas duram **180 dias** sem uso (renovado a cada gravação).
 - `/` redireciona para `/clone-wars/`; só `clone-wars/`, `4aby/` e `assets/` são publicados.
 
 ## Protocolo (resumo)
@@ -66,4 +68,5 @@ Ou defina `window.GBWAR_SERVER = "https://<servico>.onrender.com"` antes de carr
 - `GET /api/health`
 - `WS /ws?room=CODE&era=4aby|clone-wars&name=...`
   - servidor → cliente: `init` / `op` / `state` / `presence` / `error`
-  - cliente → servidor: `paint` / `power` / `clear` / `replace`
+  - cliente → servidor: `paint` / `power` / `note` / `clear` / `replace`
+- Notas: `{t:"note", world, text, by}` → o servidor grava `{text, by, at}` e transmite `op:{t:"note", ...}`. Texto vazio apaga a nota. `clear` **não** apaga notas.

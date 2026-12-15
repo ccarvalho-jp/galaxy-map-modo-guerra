@@ -14,7 +14,7 @@ An interactive, zoomable map of the whole galaxy as it stands in Jordan's solo t
 
 ## War mode and shared sessions
 
-- **War mode** (`assets/galaxy/war.js`) runs on the two base maps (`4aby/`, `clone-wars/`): paint sectors, set each sector's holder and colour, recolour the powers, and export/import the painting as JSON.
+- **War mode** (`assets/galaxy/war.js`) runs on the two base maps (`4aby/`, `clone-wars/`): paint sectors, set each sector's holder and colour, recolour the powers, write **campaign notes on worlds**, and export/import the painting (and the notes) as JSON.
 - **Sessions** (multiplayer): a small Node + WebSocket server in `server/` keeps one shared room state, so several players paint the same map live. Create a room (get a code/link) or join one; everyone sees the changes. See `server/README.md` for running and deploying (Render blueprint in `render.yaml`, free Redis via Upstash).
 - Local-only play still works with no server: the painting is saved in the browser (`localStorage`).
 

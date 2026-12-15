@@ -12,6 +12,7 @@ const PORT = process.env.PORT || 3000;
 const ROOT = path.resolve(__dirname, "..");
 const MAX_MSG = 256 * 1024;
 const MAX_SECTORS = 600;       // teto de setores pintados por sala
+const MAX_NOTES = 400;         // teto de notas por sala
 const ROOMS_PER_HOUR = Number(process.env.ROOMS_PER_HOUR) || 20;     // salas que um mesmo IP cria por hora
 
 const app = express();
@@ -68,7 +69,7 @@ server.on("upgrade", (req, socket, head) => {
   wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req));
 });
 
-const pickState = (room) => ({ sectors: room.sectors, powers: room.powers });
+const pickState = (room) => ({ sectors: room.sectors || {}, powers: room.powers || {}, notes: room.notes || {} });
 const namesOf = (live) => [...new Set([...live.sockets].map((s) => s.meta && s.meta.name).filter(Boolean))];
 
 function broadcast(live, msg, except) {
@@ -97,6 +98,7 @@ wss.on("connection", async (ws, req) => {
   if (!live) {
     const stored = await store.get(code);
     if (!stored) { ws.send(JSON.stringify({ t: "error", m: "Sala nao encontrada." })); ws.close(); return; }
+    stored.sectors = stored.sectors || {}; stored.powers = stored.powers || {}; stored.notes = stored.notes || {};
     live = { code, room: stored, sockets: new Set(), timer: null };
     rooms.set(code, live);
   }
@@ -140,20 +142,39 @@ wss.on("connection", async (ws, req) => {
       r.rev++;
       broadcast(live, { t: "op", op: { t: "power", id, c }, rev: r.rev }, ws);
       persistSoon(live);
+    } else if (m.t === "note") {
+      const world = clean(m.world, 120);
+      if (!world) return;
+      const text = clean(m.text, 2000).trim();
+      const by = clean(m.by, 120) || "Jogador";
+      r.notes = r.notes || {};
+      if (text) {
+        if (!r.notes[world] && Object.keys(r.notes).length >= MAX_NOTES) return;
+        r.notes[world] = { text, by, at: Date.now() };
+      } else {
+        delete r.notes[world];
+      }
+      r.rev++;
+      const at = r.notes[world] ? r.notes[world].at : Date.now();
+      broadcast(live, { t: "op", op: { t: "note", world, text, by, at }, rev: r.rev }, ws);
+      persistSoon(live);
     } else if (m.t === "clear") {
-      r.sectors = {}; r.powers = {}; r.rev++;
+      r.sectors = {}; r.powers = {}; r.rev++;   // as notas NAO sao apagadas no clear
       broadcast(live, { t: "state", state: pickState(r), rev: r.rev });
       persistSoon(live);
     } else if (m.t === "replace") {
       const s = m.state && typeof m.state === "object" ? m.state : {};
-      const sectors = {}, powers = {};
+      const sectors = {}, powers = {}, notes = {};
       for (const [k, v] of Object.entries(s.sectors || {}).slice(0, MAX_SECTORS)) {
         if (v && HEX.test(clean(v.c, 9))) sectors[clean(k, 120)] = { c: clean(v.c, 9), o: clean(v.o, 120) };
       }
       for (const [k, v] of Object.entries(s.powers || {}).slice(0, 500)) {
         if (HEX.test(clean(v, 9))) powers[clean(k, 120)] = clean(v, 9);
       }
-      r.sectors = sectors; r.powers = powers; r.rev++;
+      for (const [k, v] of Object.entries(s.notes || {}).slice(0, MAX_NOTES)) {
+        if (v && typeof v.text === "string" && v.text.trim()) notes[clean(k, 120)] = { text: clean(v.text, 2000), by: clean(v.by, 120) || "Jogador", at: Number(v.at) || Date.now() };
+      }
+      r.sectors = sectors; r.powers = powers; r.notes = notes; r.rev++;
       broadcast(live, { t: "state", state: pickState(r), rev: r.rev });
       persistSoon(live);
     }
