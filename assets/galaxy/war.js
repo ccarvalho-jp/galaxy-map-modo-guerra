@@ -5,13 +5,19 @@
   "use strict";
   const KEY = "gb-war-v1";
   const NAME_KEY = "gb-war-name";
+  // ---- calculadora de viagem (constantes fáceis de editar)
+  const PC_POR_QUADRADO = 1533;   // 1 quadrado = 5.000 anos-luz
+  const H_POR_PC = 0.048;         // 500 pc = 24 h
+  const FORA_DE_ROTA = 2;         // multiplicador dos trechos fora de rota
+  const MULT = { super: 1, major: 1, minor: 1.25, secret: 1.5, restricted: 1.5 };  // por D.routes[i].c
+  const K_VIZINHOS = 5;           // candidatos de entrada/saída por planeta
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   let ST = { sectors: {}, powers: {}, notes: {} };
   try { const j = JSON.parse(localStorage.getItem(KEY) || "null"); if (j) ST = { sectors: j.sectors || {}, powers: j.powers || {}, notes: j.notes || {} }; } catch (e) { /* */ }
   let SESSION = false;
   const save = () => { if (SESSION) return; try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { /* */ } };
   const css = document.createElement("style");
-  css.textContent = `.gb-war h3{margin:10px 0 4px}.gb-war select,.gb-war button{background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 8px;font:inherit;cursor:pointer;margin:2px 4px 2px 0}.gb-war button:hover{border-color:#93c5fd;color:#fff}.gb-war button:disabled{opacity:.45;cursor:not-allowed}.gb-war input[type=color]{width:32px;height:24px;padding:0;border:1px solid rgba(148,163,184,.35);background:none;vertical-align:middle;cursor:pointer}.gb-war .row{display:flex;align-items:center;gap:8px;padding:2px 0;color:#cbd5e1;font-size:14px}.gb-war .dim{color:#94a3b8;font-size:12px}.gb-war .srow{display:flex;gap:4px;margin:3px 0}.gb-war .srow input{flex:1;min-width:0;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 6px;font:inherit}.gb-war .srow input.s-code{text-transform:uppercase;letter-spacing:.12em;max-width:110px;flex:none}.gb-war .srow input:disabled{opacity:.6}.gb-war textarea{width:100%;box-sizing:border-box;min-height:74px;max-height:200px;resize:vertical;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:6px;font-size:13px;line-height:1.35;font-family:inherit}.gb-war .meta{font-size:11px;color:#94a3b8}`;
+  css.textContent = `.gb-war h3{margin:10px 0 4px}.gb-war select,.gb-war button{background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 8px;font:inherit;cursor:pointer;margin:2px 4px 2px 0}.gb-war button:hover{border-color:#93c5fd;color:#fff}.gb-war button:disabled{opacity:.45;cursor:not-allowed}.gb-war input[type=color]{width:32px;height:24px;padding:0;border:1px solid rgba(148,163,184,.35);background:none;vertical-align:middle;cursor:pointer}.gb-war .row{display:flex;align-items:center;gap:8px;padding:2px 0;color:#cbd5e1;font-size:14px}.gb-war .dim{color:#94a3b8;font-size:12px}.gb-war .srow{display:flex;gap:4px;margin:3px 0}.gb-war .srow input{flex:1;min-width:0;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 6px;font:inherit}.gb-war .srow input.s-code{text-transform:uppercase;letter-spacing:.12em;max-width:110px;flex:none}.gb-war .srow input:disabled{opacity:.6}.gb-war textarea{width:100%;box-sizing:border-box;min-height:74px;max-height:200px;resize:vertical;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:6px;font-size:13px;line-height:1.35;font-family:inherit}.gb-war .meta{font-size:11px;color:#94a3b8}.gb-war .trip-field{position:relative;margin:3px 0}.gb-war .trip-field input{width:100%;box-sizing:border-box;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:5px 7px;font:inherit}.gb-war .trip-sug{position:absolute;z-index:6;left:0;right:0;top:100%;margin:2px 0 0;padding:0;list-style:none;background:#0b1020;border:1px solid rgba(148,163,184,.4);border-radius:5px;max-height:180px;overflow:auto}.gb-war .trip-sug li{padding:4px 7px;cursor:pointer;color:#e2e8f0;font-size:13px}.gb-war .trip-sug li:hover{background:rgba(147,197,253,.18)}.gb-war .trip-out{margin-top:6px;font-size:13px;color:#e2e8f0}.gb-war .trip-total{margin-bottom:4px}.gb-war .trip-legs{margin:0;padding-left:18px;color:#cbd5e1;font-size:12.5px}.gb-war .trip-legs li{margin:2px 0}`;
   document.head.appendChild(css);
 
   function start() {
@@ -19,7 +25,7 @@
     if (!map || !D || !D.era || !document.querySelector("#gb-layers h3") || !map.isStyleLoaded()) return setTimeout(start, 300);
     const powers = D.era.powers, idx = new Map(D.sectors.map((s, i) => [s.n, i]));
     const powerByName = (n) => powers.find((p) => p.n === n);
-    const worldByName = new Map(D.worlds.map((w) => [w[0], w]));
+    const worldByName = new Map((D.worlds || []).map((w) => [w[0], w]));
     const era = D.era.id;
 
     // ---- a sessao: servidor, socket e estado
@@ -48,6 +54,119 @@
       for (const n of Object.keys(ST.notes)) { const w = worldByName.get(n); if (w) feats.push({ type: "Feature", properties: { n }, geometry: { type: "Point", coordinates: GB.toLL(w[1], w[2]) } }); }
       s.setData({ type: "FeatureCollection", features: feats });
     };
+
+    // ---- calculadora de viagem (so no cliente): sempre pelas rotas, so as pontas saem da rota
+    const TRIP_EMPTY = { type: "FeatureCollection", features: [] };
+    if (!map.getSource("trip")) map.addSource("trip", { type: "geojson", data: TRIP_EMPTY });
+    if (!map.getSource("trip-ends")) map.addSource("trip-ends", { type: "geojson", data: TRIP_EMPTY });
+    const tripBefore = map.getLayer("world-label") ? "world-label" : undefined;
+    if (!map.getLayer("trip-route")) map.addLayer({ id: "trip-route", type: "line", source: "trip", filter: ["==", ["get", "off"], 0], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fbbf24", "line-width": 2.2, "line-opacity": 0.95 } }, tripBefore);
+    if (!map.getLayer("trip-off")) map.addLayer({ id: "trip-off", type: "line", source: "trip", filter: ["==", ["get", "off"], 1], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fbbf24", "line-width": 2, "line-opacity": 0.9, "line-dasharray": [2, 1.6] } }, tripBefore);
+    if (!map.getLayer("trip-end")) map.addLayer({ id: "trip-end", type: "circle", source: "trip-ends", paint: { "circle-radius": 6, "circle-color": ["match", ["get", "k"], "o", "#34d399", "d", "#f87171", "#ffffff"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } }, tripBefore);
+
+    const tripState = { o: "", d: "", result: null };
+    const pcBetween = (a, b) => { const A = worldByName.get(a), B = worldByName.get(b); return A && B ? Math.hypot(A[1] - B[1], A[2] - B[2]) * PC_POR_QUADRADO : 0; };
+    let tripGraph = null;
+    function buildTripGraph() {
+      if (tripGraph) return tripGraph;
+      const adj = new Map(), nodes = new Set();
+      for (const r of D.routes || []) for (const s of r.stops) if (worldByName.has(s)) nodes.add(s);
+      const add = (a, b, e) => { if (!adj.has(a)) adj.set(a, []); if (!adj.has(b)) adj.set(b, []); adj.get(a).push({ ...e, from: a, to: b }); adj.get(b).push({ ...e, from: b, to: a }); };
+      for (const r of D.routes || []) { const m = MULT[r.c] || 1, st = r.stops.filter((s) => worldByName.has(s)); for (let i = 0; i < st.length - 1; i++) { const a = st[i], b = st[i + 1], pc = pcBetween(a, b); add(a, b, { route: r.n, pc, hours: pc * H_POR_PC * m, off: false }); } }
+      tripGraph = { adj, nodes };
+      return tripGraph;
+    }
+    function nearestNodes(world) {
+      const w = worldByName.get(world); if (!w) return [];
+      return [...buildTripGraph().nodes].map((n) => { const x = worldByName.get(n); return { n, pc: Math.hypot(w[1] - x[1], w[2] - x[2]) * PC_POR_QUADRADO }; }).sort((a, b) => a.pc - b.pc).slice(0, K_VIZINHOS);
+    }
+    function planTrip(origin, dest) {
+      origin = String(origin || "").trim(); dest = String(dest || "").trim();
+      if (!origin || !dest) return { err: "Informe origem e destino." };
+      if (!worldByName.has(origin) || !worldByName.has(dest)) return { err: "Mundo não encontrado." };
+      const straight = pcBetween(origin, dest);
+      if (origin === dest) return { ok: true, hours: 0, pc: 0, straight: 0, legs: [], origin, dest, path: [origin] };
+      const { adj, nodes } = buildTripGraph();
+      const S = "\u0000S", T = "\u0000T", g = new Map();
+      for (const [k, arr] of adj) g.set(k, arr.map((e) => ({ ...e })));
+      const push = (a, b, e) => { if (!g.has(a)) g.set(a, []); g.get(a).push({ ...e, from: a, to: b }); };
+      if (nodes.has(origin)) push(S, origin, { artificial: true, pc: 0, hours: 0, off: false }); else nearestNodes(origin).forEach((c) => push(S, c.n, { pc: c.pc, hours: c.pc * H_POR_PC * FORA_DE_ROTA, off: true }));
+      if (nodes.has(dest)) push(dest, T, { artificial: true, pc: 0, hours: 0, off: false }); else nearestNodes(dest).forEach((c) => push(c.n, T, { pc: c.pc, hours: c.pc * H_POR_PC * FORA_DE_ROTA, off: true }));
+      const dist = new Map([[S, 0]]), prev = new Map(), pq = [[0, S]];
+      const popMin = () => { let bi = 0; for (let i = 1; i < pq.length; i++) if (pq[i][0] < pq[bi][0]) bi = i; const x = pq[bi]; pq[bi] = pq[pq.length - 1]; pq.pop(); return x; };
+      while (pq.length) {
+        const [du, u] = popMin();
+        if (du > (dist.has(u) ? dist.get(u) : Infinity)) continue;
+        if (u === T) break;
+        for (const e of g.get(u) || []) { const nd = du + e.hours; if (!dist.has(e.to) || nd < dist.get(e.to)) { dist.set(e.to, nd); prev.set(e.to, e); pq.push([nd, e.to]); } }
+      }
+      if (!dist.has(T)) return { none: true, straight, origin, dest };
+      const legs = []; let cur = T;
+      while (cur !== S) { const e = prev.get(cur); if (!e) return { none: true, straight, origin, dest }; if (!e.artificial) legs.unshift(e); cur = e.from; }
+      if (legs.length) { if (legs[0].from === S) legs[0].from = origin; if (legs[legs.length - 1].to === T) legs[legs.length - 1].to = dest; }
+      const hours = legs.reduce((s, e) => s + e.hours, 0), pc = legs.reduce((s, e) => s + e.pc, 0);
+      return { ok: true, hours, pc, straight, legs, origin, dest, path: legs.length ? [legs[0].from, ...legs.map((e) => e.to)] : [origin] };
+    }
+    const fmtDur = (h) => { let d = Math.floor(h / 24), r = Math.round(h - d * 24); if (r >= 24) { d++; r -= 24; } return d + "d " + r + "h"; };
+    const fmtHrs = (h) => Math.round(h) + "h";
+    const fmtPc = (pc) => Math.round(pc).toLocaleString("en-US");
+    function tripResultHTML(res) {
+      if (!res) return "";
+      if (res.err) return `<p class="dim">${esc(res.err)}</p>`;
+      if (res.none) return `<p class="dim">Sem rota conectada entre esses mundos.</p>`;
+      const lines = []; let i = 0;
+      while (i < res.legs.length) {
+        const e = res.legs[i];
+        if (e.off) { lines.push(`${esc(e.from)} -> ${esc(e.to)} (fora de rota, ${fmtPc(e.pc)} pc, ${fmtHrs(e.hours)})`); i++; continue; }
+        let j = i, pc = 0, hrs = 0;
+        while (j < res.legs.length && !res.legs[j].off && res.legs[j].route === e.route) { pc += res.legs[j].pc; hrs += res.legs[j].hours; j++; }
+        const n = j - i;
+        if (n === 1) lines.push(`${esc(e.from)} -> ${esc(e.to)} (${esc(e.route)}, ${fmtPc(pc)} pc, ${fmtHrs(hrs)})`);
+        else lines.push(`${esc(e.route)}: ${esc(e.from)} -> ${esc(res.legs[j - 1].to)}, ${n} paradas, ${fmtHrs(hrs)}`);
+        i = j;
+      }
+      return `<div class="trip-total"><b>${fmtDur(res.hours)}</b> · ${fmtPc(res.pc)} pc · linha reta: ${fmtPc(res.straight)} pc</div>` +
+        (lines.length ? `<ul class="trip-legs">${lines.map((l) => `<li>${l}</li>`).join("")}</ul>` : "");
+    }
+    function drawTrip(res) {
+      const lines = [], ends = [];
+      if (res && res.ok) {
+        for (const e of res.legs) { const a = worldByName.get(e.from), b = worldByName.get(e.to); if (!a || !b) continue; lines.push({ type: "Feature", properties: { off: e.off ? 1 : 0 }, geometry: { type: "LineString", coordinates: [GB.toLL(a[1], a[2]), GB.toLL(b[1], b[2])] } }); }
+        const o = worldByName.get(res.origin), d = worldByName.get(res.dest);
+        if (o) ends.push({ type: "Feature", properties: { k: "o" }, geometry: { type: "Point", coordinates: GB.toLL(o[1], o[2]) } });
+        if (d && res.dest !== res.origin) ends.push({ type: "Feature", properties: { k: "d" }, geometry: { type: "Point", coordinates: GB.toLL(d[1], d[2]) } });
+      }
+      const s1 = map.getSource("trip"); if (s1) s1.setData({ type: "FeatureCollection", features: lines });
+      const s2 = map.getSource("trip-ends"); if (s2) s2.setData({ type: "FeatureCollection", features: ends });
+    }
+    function clearTripPath() { drawTrip(null); }
+    function renderTripOut() { const out = document.querySelector("#gb-layers .gb-war .trip-out"); if (out) out.innerHTML = tripState.result ? tripResultHTML(tripState.result) : ""; }
+    function runTrip() {
+      const oEl = document.querySelector("#gb-layers .gb-war .t-origin"), dEl = document.querySelector("#gb-layers .gb-war .t-dest");
+      tripState.o = oEl ? oEl.value.trim() : tripState.o; tripState.d = dEl ? dEl.value.trim() : tripState.d;
+      const res = planTrip(tripState.o, tripState.d);
+      tripState.result = res; drawTrip(res); renderTripOut();
+    }
+    function wireTripInput(input, ul, which) {
+      const show = () => {
+        const v = input.value.trim().toLowerCase(); if (!v) { ul.hidden = true; return; }
+        const hits = (D.worlds || []).map((w) => w[0]).filter((n) => n.toLowerCase().includes(v));
+        hits.sort((a, b) => (a.toLowerCase().startsWith(v) ? 0 : 1) - (b.toLowerCase().startsWith(v) ? 0 : 1) || a.length - b.length);
+        const top = hits.slice(0, 8);
+        if (!top.length) { ul.hidden = true; return; }
+        ul.innerHTML = top.map((n) => `<li>${esc(n)}</li>`).join(""); ul.hidden = false;
+        ul.querySelectorAll("li").forEach((li) => { li.onclick = () => { input.value = li.textContent; ul.hidden = true; tripState[which] = input.value; tripState.result = null; clearTripPath(); renderTripOut(); }; });
+      };
+      input.oninput = () => { tripState[which] = input.value; tripState.result = null; clearTripPath(); renderTripOut(); show(); };
+      input.onfocus = show;
+      input.onblur = () => setTimeout(() => { ul.hidden = true; }, 150);
+      input.onkeydown = (e) => { if (e.key === "Enter") { const li = ul.querySelector("li"); if (li) li.click(); else runTrip(); } };
+    }
+    function setTripEnd(which, world) {
+      if (which === "o") tripState.o = world; else tripState.d = world;
+      const inp = document.querySelector(`#gb-layers .gb-war .${which === "o" ? "t-origin" : "t-dest"}`); if (inp) inp.value = world;
+      tripState.result = null; clearTripPath(); renderTripOut();
+    }
 
     const applySector = (name, c, o) => { const i = idx.get(name); if (i == null) return; if (c) { ST.sectors[name] = { c, o: o || "" }; map.setFeatureState({ source: "sectors", id: i }, { wc: c }); } else { delete ST.sectors[name]; map.removeFeatureState({ source: "sectors", id: i }, "wc"); } };
     const applyAll = () => { for (const n of Object.keys(ST.sectors)) { const i = idx.get(n); if (i != null) map.setFeatureState({ source: "sectors", id: i }, { wc: ST.sectors[n].c }); } };
@@ -180,9 +299,12 @@
       const w = D.worlds[GB.sel.i]; if (!w) return;
       const world = w[0], cur = ST.notes[world] || {}, div = document.createElement("div"); div.className = "gb-war";
       const meta = cur.at ? "editado por " + esc(cur.by || "?") + " em " + fmtDate(cur.at) : "Sem nota.";
-      div.innerHTML = `<h3>Notas da campanha</h3><textarea class="nt" maxlength="2000" placeholder="Nota sobre ${esc(world)}…"></textarea><div class="row"><button class="ok">Salvar</button><span class="dim meta">${meta}</span></div>`;
+      div.innerHTML = `<h3>Notas da campanha</h3><textarea class="nt" maxlength="2000" placeholder="Nota sobre ${esc(world)}…"></textarea><div class="row"><button class="ok">Salvar</button><span class="dim meta">${meta}</span></div>
+        <div class="row"><button class="to">Definir como origem</button><button class="td">Definir como destino</button></div>`;
       body.appendChild(div);
       const ta = div.querySelector(".nt"); ta.value = cur.text || "";
+      div.querySelector(".to").onclick = () => setTripEnd("o", world);
+      div.querySelector(".td").onclick = () => setTripEnd("d", world);
       div.querySelector(".ok").onclick = () => {
         setNote(world, ta.value, net.name || "Jogador");
         const now = ST.notes[world];
@@ -208,7 +330,12 @@
         <div class="row"><select class="bo">${ownerOpts("")}</select><input type="color" class="bc" value="${brush.c}"></div>
         <h3>Cores dos poderes</h3><div class="pw"></div>
         <button class="ex">Exportar</button><button class="im">Importar</button><button class="rs">Limpar guerra</button>
-        <p class="dim">Sem sessão, salvo neste navegador. Em sessão, todos veem as mudanças.</p>`;
+        <p class="dim">Sem sessão, salvo neste navegador. Em sessão, todos veem as mudanças.</p>
+        <h3>Viagem</h3>
+        <div class="trip-field"><input class="t-origin" placeholder="Origem" autocomplete="off" value="${esc(tripState.o)}"><ul class="trip-sug" hidden></ul></div>
+        <div class="trip-field"><input class="t-dest" placeholder="Destino" autocomplete="off" value="${esc(tripState.d)}"><ul class="trip-sug" hidden></ul></div>
+        <div class="row"><button class="t-go">Calcular</button><button class="t-swap">Trocar</button><button class="t-clear">Limpar viagem</button></div>
+        <div class="trip-out"></div>`;
       box.appendChild(div);
       div.querySelector(".s-name").oninput = (e) => { net.name = e.target.value; };
       div.querySelector(".s-join").onclick = () => connectRoom(div.querySelector(".s-code").value, div.querySelector(".s-name").value);
@@ -231,6 +358,20 @@
       div.querySelector(".ex").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, era, ...ST }, null, 1)], { type: "application/json" })); a.download = "guerra-galaxia.json"; a.click(); URL.revokeObjectURL(a.href); };
       div.querySelector(".im").onclick = () => { const f = document.createElement("input"); f.type = "file"; f.accept = ".json,application/json"; f.onchange = () => f.files[0].text().then((t) => { const j = JSON.parse(t); replaceWar({ sectors: j.sectors || {}, powers: j.powers || {}, notes: j.notes || {} }); box.querySelector(".gb-war").remove(); injectLayers(); }).catch(() => alert("Arquivo invalido.")); f.click(); };
       div.querySelector(".rs").onclick = () => { if (!confirm("Remover todas as cores de guerra e restaurar as cores dos poderes?")) return; clearWar(); box.querySelector(".gb-war").remove(); injectLayers(); };
+      const tripSug = div.querySelectorAll(".trip-sug");
+      wireTripInput(div.querySelector(".t-origin"), tripSug[0], "o");
+      wireTripInput(div.querySelector(".t-dest"), tripSug[1], "d");
+      div.querySelector(".t-go").onclick = () => runTrip();
+      div.querySelector(".t-swap").onclick = () => {
+        const o = div.querySelector(".t-origin"), d = div.querySelector(".t-dest"), tmp = o.value;
+        o.value = d.value; d.value = tmp; tripState.o = o.value; tripState.d = d.value; tripState.result = null; clearTripPath();
+        if (o.value.trim() && d.value.trim()) runTrip(); else renderTripOut();
+      };
+      div.querySelector(".t-clear").onclick = () => {
+        div.querySelector(".t-origin").value = ""; div.querySelector(".t-dest").value = "";
+        tripState.o = ""; tripState.d = ""; tripState.result = null; clearTripPath(); renderTripOut();
+      };
+      renderTripOut();
       refreshSessionBox();
       status(net.status || "");
     }
@@ -241,7 +382,7 @@
     if (location.hostname.endsWith("github.io") && !window.GBWAR_SERVER && !qs.get("server")) status("Sessões: use a versão no Render ou ?server=URL.");
     const joinCode = qs.get("sala") || qs.get("room");
     if (joinCode) connectRoom(joinCode, net.name || "Jogador");
-    window.GBWAR = { state: () => ST, setSector, setNote, applyPowers, session: () => net, leave: leaveRoom };
+    window.GBWAR = { state: () => ST, setSector, setNote, applyPowers, session: () => net, leave: leaveRoom, trip: { plan: planTrip, state: () => tripState, clear: clearTripPath } };
   }
   start();
 })();
