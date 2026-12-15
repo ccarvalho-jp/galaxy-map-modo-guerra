@@ -72,13 +72,84 @@
       const b = document.querySelector(".gb-title b"), s = document.querySelector(".gb-title span");
       if (b) b.textContent = ti || ORIG_TITLE.t;
       if (s) s.textContent = su || ORIG_TITLE.s;
+      try { document.title = (ti || ORIG_TITLE.t) + " - " + dateLabel(); } catch (e) { /* */ }
       const wi = document.getElementById("gb-win-title");
       if (wi) { const it = wi.querySelector(".ti-t"), is = wi.querySelector(".ti-s"); if (it) it.value = titleState ? titleState.t : ORIG_TITLE.t; if (is) is.value = titleState ? titleState.s : ORIG_TITLE.s; }
+      refreshWarTexts();
     }
     function setTitle(t) {
       applyTitle(t);
       if (SESSION) emit({ t: "title", title: titleState ? titleState.t : "", sub: titleState ? titleState.s : "" });
       else { try { if (titleState) localStorage.setItem(TITLE_KEY, JSON.stringify(titleState)); else localStorage.removeItem(TITLE_KEY); } catch (e) { /* */ } }
+    }
+    // ---- textos que seguem o titulo (a data) e a pintura de guerra (quem controla)
+    const normColour = (c) => {
+      let s = String(c == null ? "" : c).trim().toLowerCase();
+      if (/^#[0-9a-f]{3}$/.test(s)) s = "#" + s[1] + s[1] + s[2] + s[2] + s[3] + s[3];
+      return s;
+    };
+    function dateLabel() {
+      const clean = (x) => String(x || "").replace(/\s*[·|]\s*mapa-base\s*$/i, "").trim();
+      const t = clean(titleState ? titleState.t : ORIG_TITLE.t), s = clean(titleState ? titleState.s : ORIG_TITLE.s);
+      const oS = clean(ORIG_TITLE.s), oT = clean(ORIG_TITLE.t);
+      if (s && s !== oS) return s;                       // o jogador editou o subtitulo (a data normal)
+      if (t && /\d/.test(t) && t !== oT) return t;        // ou escreveu o ano no proprio titulo
+      return s || t || (D.era && D.era.date) || "";
+    }
+    function inferOwner(colour) {
+      const c = normColour(colour); if (!c) return null;
+      const hits = powers.filter((p) => !p.removed && normColour(p.colour) === c);
+      return hits.length === 1 ? hits[0] : null;
+    }
+    function warController(sectorName) {
+      const v = sectorName != null ? ST.sectors[sectorName] : null;
+      if (!v) return null;
+      if (v.o) { const p = powerByName(v.o); if (p) return p.n; }
+      const byColour = inferOwner(v.c);
+      return byColour ? byColour.n : "Cor livre";
+    }
+    function baseControllers(sectorName) {
+      return powers.filter((p) => !p.removed && p.sectors.includes(sectorName)).map((p) => p.n).join(", ") || "-";
+    }
+    function panelSectorName() {
+      if (!GB.sel) return null;
+      if (GB.sel.kind === "sector") { const s = D.sectors[GB.sel.i]; return s ? s.n : null; }
+      if (GB.sel.kind === "world") { const w = D.worlds[GB.sel.i]; return w ? w[6] : null; }
+      return null;
+    }
+    function refreshWarTexts() {
+      if (!D || !D.era) return;
+      const date = dateLabel();
+      document.querySelectorAll("#gb-layers h3").forEach((h) => {
+        const t = h.textContent || "";
+        if (/^era\s*:/i.test(t)) h.textContent = "Era: " + date;
+        else if (/poderes|powers/i.test(t)) h.textContent = "Os poderes, " + date;
+      });
+      const body = document.getElementById("gb-panel-body");
+      if (!body || !GB.sel) return;
+      const sector = panelSectorName();
+      for (const tr of body.querySelectorAll("table tr")) {
+        const th = tr.querySelector("th"), td = tr.querySelector("td");
+        if (!th || !td) continue;
+        const label = th.textContent || "";
+        if (!/^(Dominado em|Em)\b/.test(label)) continue;
+        const prefix = label.indexOf("Dominado em") === 0 ? "Dominado em " : "Em ";
+        th.textContent = prefix + date;
+        const ctrl = sector != null ? warController(sector) : null;
+        td.textContent = ctrl != null ? ctrl : (sector != null ? baseControllers(sector) : td.textContent);
+        break;
+      }
+      const sec = body.querySelector(".gb-war");
+      if (sec && GB.sel.kind === "sector") {
+        const s = D.sectors[GB.sel.i], v = s ? ST.sectors[s.n] : null;
+        const inferred = v ? (v.o || (inferOwner(v.c) || {}).n || "") : "";
+        const sel = sec.querySelector(".o");
+        if (sel) sel.value = inferred;
+        const ctl = sec.querySelector(".ctl");
+        if (ctl) ctl.textContent = v && v.c ? "Dono atual na guerra: " + (inferred || "cor livre") : "Sem cor de guerra neste setor.";
+        const ci = sec.querySelector(".c");
+        if (ci && v && v.c) ci.value = v.c;
+      }
     }
     applyTitle(titleState);
     const wsURL = (code, name) => SRV.replace(/^http/i, "ws") + "/ws?room=" + encodeURIComponent(code) + "&era=" + encodeURIComponent(era) + "&name=" + encodeURIComponent(name || "Jogador");
@@ -294,6 +365,7 @@
     function rebuildPowersLegend() {
       const box = document.getElementById("gb-layers"); if (!box) return;
       const h = [...box.querySelectorAll("h3")].find((x) => /poderes|powers/i.test(x.textContent)); if (!h) return;
+      h.textContent = "Os poderes, " + dateLabel();
       let n = h.nextElementSibling;
       while (n && n.tagName !== "H3") { const next = n.nextElementSibling; if (n.classList.contains("gb-key") || n.tagName === "P") n.remove(); n = next; }
       const frag = document.createDocumentFragment();
@@ -311,12 +383,18 @@
       upd("powerLabels", (f) => { const p = pAt(f.properties.i); return !!p && !p.removed; }, (f) => { const p = pAt(f.properties.i); f.properties.c = p.colour; f.properties.n = p.n.toUpperCase(); return f; });
       upd("marks", (f) => { const p = byOrig(f.properties.pw); return !!p && !p.removed; }, (f) => { const p = byOrig(f.properties.pw); if (p) f.properties.c = p.colour; return f; });
       upd("seats", (f) => { const p = byOrig(f.properties.pw); return !!p && !p.removed; }, (f) => f);
-      rebuildPowersLegend(); renderFactions(); rebuildOwnerSelects(); drawTerritories();
+      for (const n of Object.keys(ST.sectors)) { const v = ST.sectors[n]; if (!v || !v.o) continue; const p = powerByName(v.o); if (!p) continue; v.c = p.colour; const i = idx.get(n); if (i != null) map.setFeatureState({ source: "sectors", id: i }, { wc: p.colour }); }
+      rebuildPowersLegend(); renderFactions(); rebuildOwnerSelects(); drawTerritories(); refreshWarTexts();
     }
 
     // ---- acoes do jogo: aplicam localmente e, em sessao, enviam ao servidor
     const emit = (op) => { if (net.ws && net.ws.readyState === 1) { try { net.ws.send(JSON.stringify(op)); } catch (e) { /* */ } } };
-    const setSector = (name, c, o) => { applySector(name, c, o); if (SESSION) emit({ t: "paint", sector: name, c: c || null, o: o || "" }); else save(); };
+    const setSector = (name, c, o) => {
+      if (c && !o) { const p = inferOwner(c); if (p) o = p.n; }   // pintou com a cor de uma faccao -> o setor passa a ser dela
+      applySector(name, c, o);
+      if (SESSION) emit({ t: "paint", sector: name, c: c || null, o: o || "" }); else save();
+      refreshWarTexts();
+    };
     const setPower = (id, c) => { const p = powers.find((q) => q.id === id); if (!p) return; p.colour = c || p._orig || p.colour; if (c) ST.powers[id] = p.colour; else delete ST.powers[id]; applyPowers(); syncFactions(); };
     const setNote = (world, text, by) => {
       const t = String(text == null ? "" : text).slice(0, 2000).trim(), who = String(by || "Jogador").slice(0, 120) || "Jogador";
@@ -350,6 +428,7 @@
       else if (op.t === "contourAdd") { if (op.contour && !CONTOURS.find((c) => c.id === op.contour.id)) CONTOURS.push(op.contour); ST.contours = CONTOURS; drawTerritories(); renderFactions(); }
       else if (op.t === "contourDel") { CONTOURS = CONTOURS.filter((c) => c.id !== op.id); ST.contours = CONTOURS; drawTerritories(); renderFactions(); }
       else if (op.t === "replace") applyFull(op.state);
+      refreshWarTexts();
     }
 
     // ---- sessao: status, presenca, conecta/reconecta
@@ -455,13 +534,14 @@
     function injectSector() {
       const body = document.getElementById("gb-panel-body"); if (!body || !GB.sel || GB.sel.kind !== "sector" || body.querySelector(".gb-war")) return;
       const s = D.sectors[GB.sel.i], cur = ST.sectors[s.n] || {}, div = document.createElement("div"); div.className = "gb-war";
-      div.innerHTML = `<h3>Guerra: dono do setor</h3><div class="row"><select class="o">${ownerOpts(cur.o)}</select><input type="color" class="c" value="${cur.c || "#3b82f6"}"></div>
-        <button class="ok">Aplicar</button><button class="rm">Remover cor</button><p class="dim">${cur.c ? "Dono atual na guerra: " + esc(cur.o || "cor livre") : "Sem cor de guerra neste setor."}</p>`;
+      const shown = cur.o || (inferOwner(cur.c) || {}).n || "";
+      div.innerHTML = `<h3>Guerra: dono do setor</h3><div class="row"><select class="o">${ownerOpts(shown)}</select><input type="color" class="c" value="${cur.c || "#3b82f6"}"></div>
+        <button class="ok">Aplicar</button><button class="rm">Remover cor</button><p class="dim ctl">${cur.c ? "Dono atual na guerra: " + esc(shown || "cor livre") : "Sem cor de guerra neste setor."}</p>`;
       body.appendChild(div);
       const o = div.querySelector(".o"), c = div.querySelector(".c");
       o.onchange = () => { const p = powerByName(o.value); if (p) c.value = p.colour; };
-      div.querySelector(".ok").onclick = () => { setSector(s.n, c.value, o.value); div.querySelector(".dim").textContent = "Dono atual na guerra: " + (o.value || "cor livre"); };
-      div.querySelector(".rm").onclick = () => { setSector(s.n, null); div.querySelector(".dim").textContent = "Sem cor de guerra neste setor."; };
+      div.querySelector(".ok").onclick = () => { setSector(s.n, c.value, o.value); };
+      div.querySelector(".rm").onclick = () => { setSector(s.n, null); };
     }
     function fmtDate(at) { const d = new Date(Number(at) || 0); if (!Number.isFinite(d.getTime())) return "-"; return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0"); }
     function injectWorld() {
@@ -481,7 +561,7 @@
         div.querySelector(".meta").textContent = now ? "editado por " + (net.name || "Jogador") + " em " + fmtDate(now.at) : "Sem nota.";
       };
     }
-    const pb = document.getElementById("gb-panel-body"); if (pb) new MutationObserver(() => { injectSector(); injectWorld(); }).observe(pb, { childList: true });
+    const pb = document.getElementById("gb-panel-body"); if (pb) new MutationObserver(() => { injectSector(); injectWorld(); refreshWarTexts(); }).observe(pb, { childList: true });
 
 // ---- janelas flutuantes: uma por assunto (Camadas continua sendo o painel do mapa)
     const brush = { on: false, o: "", c: "#3b82f6" };
