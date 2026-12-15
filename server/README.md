@@ -68,5 +68,6 @@ Ou defina `window.GBWAR_SERVER = "https://<servico>.onrender.com"` antes de carr
 - `GET /api/health`
 - `WS /ws?room=CODE&era=4aby|clone-wars&name=...`
   - servidor → cliente: `init` / `op` / `state` / `presence` / `error`
-  - cliente → servidor: `paint` / `power` / `note` / `clear` / `replace`
+  - cliente → servidor: `paint` / `power` / `note` / `trip` / `clear` / `replace`
 - Notas: `{t:"note", world, text, by}` → o servidor grava `{text, by, at}` e transmite `op:{t:"note", ...}`. Texto vazio apaga a nota. `clear` **não** apaga notas.
+- Viagem: `{t:"trip", o, d}` (vazio limpa) → o servidor guarda a origem/destino da sala, inclui `trip` no `init`/`state` e transmite `op:{t:"trip", ...}`; cada cliente calcula e desenha a mesma rota. `clear` **não** apaga a viagem.

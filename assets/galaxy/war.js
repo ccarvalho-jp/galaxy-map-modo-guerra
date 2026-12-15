@@ -146,6 +146,16 @@
       tripState.o = oEl ? oEl.value.trim() : tripState.o; tripState.d = dEl ? dEl.value.trim() : tripState.d;
       const res = planTrip(tripState.o, tripState.d);
       tripState.result = res; drawTrip(res); renderTripOut();
+      if (SESSION) emit({ t: "trip", o: tripState.o, d: tripState.d });
+    }
+    function applySharedTrip(t) {
+      const o = t && t.o ? t.o : "", d = t && t.d ? t.d : "";
+      tripState.o = o; tripState.d = d;
+      const oEl = document.querySelector("#gb-layers .gb-war .t-origin"), dEl = document.querySelector("#gb-layers .gb-war .t-dest");
+      if (oEl) oEl.value = o;
+      if (dEl) dEl.value = d;
+      if (o && d) { const res = planTrip(o, d); tripState.result = res; drawTrip(res); renderTripOut(); }
+      else { tripState.result = null; clearTripPath(); renderTripOut(); }
     }
     function wireTripInput(input, ul, which) {
       const show = () => {
@@ -170,7 +180,7 @@
 
     const applySector = (name, c, o) => { const i = idx.get(name); if (i == null) return; if (c) { ST.sectors[name] = { c, o: o || "" }; map.setFeatureState({ source: "sectors", id: i }, { wc: c }); } else { delete ST.sectors[name]; map.removeFeatureState({ source: "sectors", id: i }, "wc"); } };
     const applyAll = () => { for (const n of Object.keys(ST.sectors)) { const i = idx.get(n); if (i != null) map.setFeatureState({ source: "sectors", id: i }, { wc: ST.sectors[n].c }); } };
-    function applyFull(state) { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST = { sectors: (state && state.sectors) || {}, powers: (state && state.powers) || {}, notes: (state && state.notes) || {} }; applyAll(); applyPowers(); drawNotes(); }
+    function applyFull(state) { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST = { sectors: (state && state.sectors) || {}, powers: (state && state.powers) || {}, notes: (state && state.notes) || {} }; applyAll(); applyPowers(); drawNotes(); applySharedTrip(state && state.trip); }
 
     // ---- cor dos poderes (preenchimento, rotulos, marcas e legenda)
     function applyPowers() {
@@ -203,6 +213,7 @@
         if (t) ST.notes[op.world] = { text: t, by: op.by || "Jogador", at: Number(op.at) || Date.now() }; else delete ST.notes[op.world];
         drawNotes();
       }
+      else if (op.t === "trip") applySharedTrip(op);
       else if (op.t === "clear") { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST.powers = {}; applyPowers(); }
       else if (op.t === "replace") applyFull(op.state);
     }
@@ -396,6 +407,7 @@
       div.querySelector(".t-clear").onclick = () => {
         div.querySelector(".t-origin").value = ""; div.querySelector(".t-dest").value = "";
         tripState.o = ""; tripState.d = ""; tripState.result = null; clearTripPath(); renderTripOut();
+        if (SESSION) emit({ t: "trip", o: "", d: "" });
       };
       renderTripOut();
       refreshSessionBox();
