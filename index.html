@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The galaxy map</title>
+<link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="assets/galaxy/atlas.css">
+</head><body class="oog">
+<div id="gm-map" aria-label="The galaxy map"></div>
+<header id="gm-top"><a class="gm-back" href="4aby/index.html" title="The galaxy in 4 ABY, the base map: no game on it">4 ABY</a> <a class="gm-back" href="clone-wars/index.html" title="The galaxy in Clone Wars, the base map: no game on it">Clone Wars</a><div class="gm-title"><b>THE GALAXY</b><span>out of game: everything &middot; 6-Month 9-35 00:00</span></div>
+<div id="gm-search"><input id="gm-q" type="search" placeholder="Search worlds, sectors, regions, lanes" autocomplete="off" spellcheck="false" aria-label="Search the map"><ul id="gm-hits" hidden></ul></div>
+<button id="gm-layers-btn" title="Layers and legend" aria-expanded="true">Layers</button></header>
+<div id="gm-banner"><b>OUT OF GAME.</b><span> Every holder named, the Unknown Regions whole, the findable sites. Nothing here is what her character knows.</span><br><span>OUT OF GAME: the game master's full view, for finding and fixing gaps. Not what your character knows.</span></div>
+<aside id="gm-panel" hidden><button id="gm-panel-x" aria-label="Close">&times;</button><div id="gm-panel-body"></div></aside>
+<aside id="gm-layers"></aside>
+<aside id="gm-index" aria-label="The index: title and faction key"></aside>
+<aside id="gm-index-low" aria-label="Her strategic assets and key objectives"></aside>
+<div id="gm-compass" aria-label="Compass and scale"></div>
+<div id="gm-frame" aria-hidden="true"></div>
+<footer id="gm-foot"><span id="gm-at"></span><span id="gm-scale"></span><span id="gm-zoom"></span></footer>
+<script src="assets/vendor/leaflet/leaflet.js"></script>
+<script src="data.js"></script>
+<script src="assets/galaxy/atlas.js"></script>
+<script src="assets/galaxy/warmodes.js"></script>
+</body></html>

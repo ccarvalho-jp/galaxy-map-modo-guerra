@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Galaxy - 19 BBY</title>
+<link rel="stylesheet" href="../assets/vendor/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/galaxy/base.css">
+</head><body>
+<div id="gb-map" aria-label="The galaxy map"></div>
+<header id="gb-top"><div class="gb-title"><b>THE GALAXY</b><span>19 BBY · the base map</span></div>
+<div id="gb-search"><input id="gb-q" type="search" placeholder="Search worlds, sectors, regions, routes" autocomplete="off" spellcheck="false" aria-label="Search the map"><ul id="gb-hits" hidden></ul></div>
+<button id="gb-layers-btn" aria-expanded="true">Layers</button></header>
+<aside id="gb-panel" hidden><button id="gb-panel-x" aria-label="Close">&times;</button><div id="gb-panel-body"></div></aside>
+<aside id="gb-layers"></aside>
+<footer id="gb-foot"><span id="gb-at"></span><span id="gb-scale"></span></footer>
+<script src="../assets/vendor/maplibre/maplibre-gl.js"></script>
+<script src="data.js"></script>
+<script src="../assets/galaxy/base.js"></script>
+<script src="../assets/galaxy/war.js"></script>
+</body></html>

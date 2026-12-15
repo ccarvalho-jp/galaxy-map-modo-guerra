@@ -1,0 +1,35 @@
+/* tools/library/assets/galaxy/base.css - the 4 ABY base map's frame (row R5, #4333): one condensed face (Barlow Condensed), dark glass panels */
+html, body { margin: 0; height: 100%; background: #02040a; color: #e5e7eb; font: 500 15px/1.35 "Barlow Condensed UI", "Barlow Condensed Medium", system-ui, sans-serif; overflow: hidden; }
+#gb-map { position: fixed; inset: 0; }
+.maplibregl-canvas { outline: none; }
+#gb-top { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; gap: 12px; align-items: center; pointer-events: none; z-index: 5; }
+#gb-top > * { pointer-events: auto; }
+.gb-title { background: rgba(5, 8, 18, .72); border: 1px solid rgba(148, 163, 184, .25); border-radius: 6px; padding: 6px 14px; backdrop-filter: blur(6px); }
+.gb-title b { font: 600 20px/1 "Cinzel SemiBold", serif; letter-spacing: .22em; color: #f8fafc; margin-right: 10px; }
+.gb-title span { color: #94a3b8; letter-spacing: .04em; }
+#gb-search { position: relative; flex: 0 1 360px; }
+#gb-q { width: 100%; box-sizing: border-box; background: rgba(5, 8, 18, .8); color: #f1f5f9; border: 1px solid rgba(148, 163, 184, .35); border-radius: 6px; padding: 8px 12px; font: inherit; font-size: 16px; outline: none; }
+#gb-q:focus { border-color: #93c5fd; }
+#gb-hits { position: absolute; top: 40px; left: 0; right: 0; margin: 0; padding: 4px 0; list-style: none; background: rgba(5, 8, 18, .94); border: 1px solid rgba(148, 163, 184, .3); border-radius: 6px; max-height: 60vh; overflow: auto; }
+#gb-hits li { padding: 5px 12px; cursor: pointer; } #gb-hits li:hover { background: rgba(147, 197, 253, .12); } #gb-hits li span { color: #94a3b8; font-size: 13px; }
+#gb-layers-btn, #gb-copy-view, .gb-copy { background: rgba(5, 8, 18, .8); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, .35); border-radius: 6px; padding: 7px 14px; font: inherit; cursor: pointer; }
+#gb-layers-btn:hover, #gb-copy-view:hover, .gb-copy:hover { border-color: #93c5fd; color: #fff; }
+#gb-layers { position: fixed; top: 62px; right: 10px; width: 250px; max-height: calc(100vh - 120px); overflow: auto; background: rgba(5, 8, 18, .8); border: 1px solid rgba(148, 163, 184, .25); border-radius: 6px; padding: 8px 12px 10px; z-index: 4; backdrop-filter: blur(6px); }
+#gb-layers h3 { margin: 10px 0 4px; font: 600 12px/1 "Cinzel SemiBold", serif; letter-spacing: .16em; color: #cbd5e1; text-transform: uppercase; }
+#gb-layers label { display: block; padding: 2px 0; cursor: pointer; color: #e2e8f0; }
+#gb-layers input { accent-color: #93c5fd; }
+.gb-key { display: flex; align-items: center; gap: 8px; padding: 1px 0; color: #cbd5e1; font-size: 14px; } .gb-key i { width: 12px; height: 12px; border-radius: 2px; display: inline-block; opacity: .85; }
+.dim { color: #94a3b8; font-size: 13px; }
+#gb-panel { position: fixed; top: 62px; left: 10px; width: 330px; max-height: calc(100vh - 120px); overflow: auto; background: rgba(5, 8, 18, .88); border: 1px solid rgba(148, 163, 184, .3); border-radius: 6px; padding: 10px 14px; z-index: 6; backdrop-filter: blur(6px); }
+#gb-panel h2 { margin: 2px 24px 8px 0; font: 600 20px/1.1 "Cinzel SemiBold", serif; letter-spacing: .08em; color: #fff; }
+#gb-panel h2.gb-fault { color: #fca5a5; }
+#gb-panel table { border-collapse: collapse; width: 100%; } #gb-panel th { text-align: left; color: #94a3b8; font-weight: 500; padding: 2px 8px 2px 0; vertical-align: top; white-space: nowrap; } #gb-panel td { padding: 2px 0; }
+#gb-panel-x { position: absolute; top: 6px; right: 8px; background: none; border: 0; color: #94a3b8; font-size: 22px; cursor: pointer; }
+.gb-copied { color: #86efac; margin-left: 6px; }
+#gb-foot { position: fixed; left: 10px; bottom: 10px; display: flex; gap: 14px; align-items: center; color: #94a3b8; font-size: 13px; background: rgba(5, 8, 18, .6); border-radius: 6px; padding: 4px 10px; z-index: 4; }
+.maplibregl-ctrl-group { background: rgba(5, 8, 18, .8) !important; } .maplibregl-ctrl-group button span { filter: invert(1); }
+@media (max-width: 760px) { #gb-panel { width: auto; right: 10px; } .gb-title span { display: none; } #gb-search { flex: 1; } }
+.gb-clean #gb-top, .gb-clean #gb-layers, .gb-clean #gb-foot, .gb-clean #gb-panel { display: none !important; }
+
+/* #4367: where the official records disagree (the world's panel) */
+.gb-disagree { margin: 8px 0 0; padding: 6px 8px; border-left: 2px dashed #dbe4ff; color: #cbd5e1; font-size: 12px; line-height: 1.4; }
