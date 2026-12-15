@@ -3,9 +3,8 @@ services:
     name: galaxy-map-modo-guerra
     runtime: node
     plan: free
-    rootDir: server
-    buildCommand: npm install
-    startCommand: node server.js
+    buildCommand: npm --prefix server install
+    startCommand: npm --prefix server start
     healthCheckPath: /api/health
     envVars:
       - key: UPSTASH_REDIS_REST_URL

@@ -11,8 +11,11 @@ const store = require("./store");
 const PORT = process.env.PORT || 3000;
 const ROOT = path.resolve(__dirname, "..");
 const MAX_MSG = 256 * 1024;
+const MAX_SECTORS = 600;       // teto de setores pintados por sala
+const ROOMS_PER_HOUR = Number(process.env.ROOMS_PER_HOUR) || 20;     // salas que um mesmo IP cria por hora
 
 const app = express();
+app.set("trust proxy", 1);  // um proxy (Render): req.ip vem do X-Forwarded-For
 app.use(express.json({ limit: "1mb" }));
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -23,17 +26,24 @@ app.use((req, res, next) => {
 });
 
 const rooms = new Map(); // code -> live
+const createHits = new Map(); // ip -> { count, reset }
 
 app.get("/api/health", (req, res) => res.json({ ok: true, rooms: rooms.size, redis: store.useRedis }));
 app.post("/api/rooms", async (req, res) => {
+  const now = Date.now();
+  const ip = req.ip || "?";
+  let e = createHits.get(ip);
+  if (!e || now > e.reset) { e = { count: 0, reset: now + 60 * 60 * 1000 }; createHits.set(ip, e); }
+  if (++e.count > ROOMS_PER_HOUR) return res.status(429).json({ error: "Limite de salas por hora atingido." });
+  if (createHits.size > 5000) for (const [k, v] of createHits) if (now > v.reset) createHits.delete(k);
   try {
     const era = String((req.body && req.body.era) || "4aby").slice(0, 40);
     const code = await store.newCode();
     const room = { era, rev: 0, sectors: {}, powers: {}, created: Date.now() };
     await store.set(code, room);
     res.json({ code });
-  } catch (e) {
-    res.status(500).json({ error: String(e && e.message || e) });
+  } catch (e2) {
+    res.status(500).json({ error: String(e2 && e2.message || e2) });
   }
 });
 app.get("/api/rooms/:code", async (req, res) => {
@@ -42,12 +52,11 @@ app.get("/api/rooms/:code", async (req, res) => {
   res.json({ era: room.era, rev: room.rev, updated: room.updated || null });
 });
 
-// bloqueia pastas internas e depois serve o site
-app.use((req, res, next) => {
-  if (req.path === "/server" || req.path.startsWith("/server/") || req.path === "/render.yaml") return res.sendStatus(404);
-  return next();
-});
-app.use(express.static(ROOT, { index: "index.html", dotfiles: "ignore" }));
+// so o modo guerra: assets/, clone-wars/, 4aby/ (o resto do repositorio nao e servido)
+app.use("/assets", express.static(path.join(ROOT, "assets"), { dotfiles: "ignore" }));
+app.use("/clone-wars", express.static(path.join(ROOT, "clone-wars"), { dotfiles: "ignore" }));
+app.use("/4aby", express.static(path.join(ROOT, "4aby"), { dotfiles: "ignore" }));
+app.get("/", (req, res) => res.redirect("/clone-wars/"));
 
 const server = http.createServer(app);
 const wss = new WebSocketServer({ noServer: true });
@@ -103,10 +112,11 @@ wss.on("connection", async (ws, req) => {
   broadcast(live, { t: "presence", players: namesOf(live) }, ws);
 
   let hits = 0;
+  const rl = setInterval(() => { hits = 0; }, 1000);   // janela de 1 s: 30 mensagens por segundo por conexao
   ws.on("message", (buf) => {
     if (buf.length > MAX_MSG) return;
     hits++;
-    if (hits > 60) { try { ws.close(); } catch (e) { /* */ } return; } // ~limite por conexao
+    if (hits > 30) return;   // ignora o excesso em vez de derrubar o jogador
     let m; try { m = JSON.parse(buf.toString()); } catch (e) { return; }
     const r = live.room;
 
@@ -116,6 +126,7 @@ wss.on("connection", async (ws, req) => {
       const c = m.c ? clean(m.c, 9) : null;
       const o = clean(m.o, 120);
       if (c && !HEX.test(c)) return;
+      if (c && !r.sectors[sector] && Object.keys(r.sectors).length >= MAX_SECTORS) return;
       if (c) r.sectors[sector] = { c, o }; else delete r.sectors[sector];
       r.rev++;
       broadcast(live, { t: "op", op: { t: "paint", sector, c, o }, rev: r.rev }, ws);
@@ -136,7 +147,7 @@ wss.on("connection", async (ws, req) => {
     } else if (m.t === "replace") {
       const s = m.state && typeof m.state === "object" ? m.state : {};
       const sectors = {}, powers = {};
-      for (const [k, v] of Object.entries(s.sectors || {}).slice(0, 2000)) {
+      for (const [k, v] of Object.entries(s.sectors || {}).slice(0, MAX_SECTORS)) {
         if (v && HEX.test(clean(v.c, 9))) sectors[clean(k, 120)] = { c: clean(v.c, 9), o: clean(v.o, 120) };
       }
       for (const [k, v] of Object.entries(s.powers || {}).slice(0, 500)) {
@@ -149,6 +160,7 @@ wss.on("connection", async (ws, req) => {
   });
 
   ws.on("close", () => {
+    clearInterval(rl);
     live.sockets.delete(ws);
     broadcast(live, { t: "presence", players: namesOf(live) });
     if (!live.sockets.size) {

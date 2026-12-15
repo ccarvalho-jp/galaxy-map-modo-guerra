@@ -22,9 +22,8 @@ Sem variáveis de ambiente, a persistência é um arquivo local `server/.data/ro
    `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`.
 2. **Render:** New → **Blueprint**, aponte para este repositório (usa o `render.yaml`).
    Ou New → **Web Service** com:
-   - Root Directory: `server`
-   - Build Command: `npm install`
-   - Start Command: `node server.js`
+   - Build Command: `npm --prefix server install`
+   - Start Command: `npm --prefix server start`
    - Plan: **Free**
 3. Em **Environment**, defina as duas variáveis do Upstash.
 4. Deploy. A URL fica tipo `https://galaxy-map-modo-guerra.onrender.com`.
@@ -33,6 +32,10 @@ Jogue em:
 
 - `https://<servico>.onrender.com/clone-wars/`
 - `https://<servico>.onrender.com/4aby/`
+
+O servidor publica **só** `clone-wars/`, `4aby/` e `assets/`; a raiz `/` redireciona para
+`/clone-wars/`. O restante do repositório (o mapa principal, `data.js` da raiz, `server/`)
+não é servido.
 
 ## Usar o GitHub Pages com o servidor do Render
 
@@ -48,6 +51,13 @@ Ou defina `window.GBWAR_SERVER = "https://<servico>.onrender.com"` antes de carr
 
 - O serviço **dorme após 15 min sem tráfego** (inclui mensagens de WebSocket). O primeiro
   acesso depois disso leva ~1 min pra acordar. Se incomodar, use plano pago ou Fly.io.
+
+## Limites
+
+- **30 mensagens/s por conexão** — o excesso é ignorado (a conexão não cai).
+- **600 setores pintados por sala** (novos setores além disso são ignorados; cores de setores já pintados ainda podem mudar).
+- **20 salas por hora por IP** (`ROOMS_PER_HOUR` para ajustar).
+- `/` redireciona para `/clone-wars/`; só `clone-wars/`, `4aby/` e `assets/` são publicados.
 
 ## Protocolo (resumo)
 
