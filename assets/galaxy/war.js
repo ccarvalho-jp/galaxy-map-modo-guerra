@@ -125,7 +125,10 @@
       } catch (e) { status("Falha ao criar a sessão (o servidor está ativo?): " + (e && e.message || e)); }
     }
     function copyLink() {
-      const url = location.href.split("?")[0].split("#")[0] + "?sala=" + (net.room || "");
+      const base = location.href.split("?")[0].split("#")[0];
+      let url = base + "?sala=" + encodeURIComponent(net.room || "");
+      const srv = qs.get("server");
+      if (srv && !window.GBWAR_SERVER) url += "&server=" + encodeURIComponent(srv);
       const done = () => status("Link copiado: " + url);
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(done).catch(done);
       else { const ta = document.createElement("textarea"); ta.value = url; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) { /* */ } ta.remove(); done(); }
