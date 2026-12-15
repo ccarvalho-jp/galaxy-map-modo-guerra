@@ -17,7 +17,7 @@
   let SESSION = false;
   const save = () => { if (SESSION) return; try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { /* */ } };
   const css = document.createElement("style");
-  css.textContent = `.gb-war h3{margin:10px 0 4px}.gb-war select,.gb-war button{background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 8px;font:inherit;cursor:pointer;margin:2px 4px 2px 0}.gb-war button:hover{border-color:#93c5fd;color:#fff}.gb-war button:disabled{opacity:.45;cursor:not-allowed}.gb-war input[type=color]{width:32px;height:24px;padding:0;border:1px solid rgba(148,163,184,.35);background:none;vertical-align:middle;cursor:pointer}.gb-war .row{display:flex;align-items:center;gap:8px;padding:2px 0;color:#cbd5e1;font-size:14px}.gb-war .dim{color:#94a3b8;font-size:12px}.gb-war .srow{display:flex;gap:4px;margin:3px 0}.gb-war .srow input{flex:1;min-width:0;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 6px;font:inherit}.gb-war .srow input.s-code{text-transform:uppercase;letter-spacing:.12em;max-width:110px;flex:none}.gb-war .srow input:disabled{opacity:.6}.gb-war textarea{width:100%;box-sizing:border-box;min-height:74px;max-height:200px;resize:vertical;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:6px;font-size:13px;line-height:1.35;font-family:inherit}.gb-war .meta{font-size:11px;color:#94a3b8}.gb-war .trip-field{position:relative;margin:3px 0}.gb-war .trip-field input{width:100%;box-sizing:border-box;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:5px 7px;font:inherit}.gb-war .trip-sug{position:absolute;z-index:6;left:0;right:0;top:100%;margin:2px 0 0;padding:0;list-style:none;background:#0b1020;border:1px solid rgba(148,163,184,.4);border-radius:5px;max-height:180px;overflow:auto}.gb-war .trip-sug li{padding:4px 7px;cursor:pointer;color:#e2e8f0;font-size:13px}.gb-war .trip-sug li:hover{background:rgba(147,197,253,.18)}.gb-war .trip-out{margin-top:6px;font-size:13px;color:#e2e8f0}.gb-war .trip-total{margin-bottom:4px}.gb-war .trip-legs{margin:0;padding-left:18px;color:#cbd5e1;font-size:12.5px}.gb-war .trip-legs li{margin:2px 0}`;
+  css.textContent = `.gb-war h3{margin:10px 0 4px}.gb-war select,.gb-war button{background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 8px;font:inherit;cursor:pointer;margin:2px 4px 2px 0}.gb-war button:hover{border-color:#93c5fd;color:#fff}.gb-war button:disabled{opacity:.45;cursor:not-allowed}.gb-war input[type=color]{width:32px;height:24px;padding:0;border:1px solid rgba(148,163,184,.35);background:none;vertical-align:middle;cursor:pointer}.gb-war .row{display:flex;align-items:center;gap:8px;padding:2px 0;color:#cbd5e1;font-size:14px}.gb-war .dim{color:#94a3b8;font-size:12px}.gb-war .srow{display:flex;gap:4px;margin:3px 0}.gb-war .srow input{flex:1;min-width:0;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 6px;font:inherit}.gb-war .srow input.s-code{text-transform:uppercase;letter-spacing:.12em;max-width:110px;flex:none}.gb-war .srow input:disabled{opacity:.6}.gb-war textarea{width:100%;box-sizing:border-box;min-height:74px;max-height:200px;resize:vertical;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:6px;font-size:13px;line-height:1.35;font-family:inherit}.gb-war .meta{font-size:11px;color:#94a3b8}.gb-war .trip-field{position:relative;margin:3px 0}.gb-war .trip-field input{width:100%;box-sizing:border-box;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:5px 7px;font:inherit}.gb-war .trip-sug{position:absolute;z-index:6;left:0;right:0;top:100%;margin:2px 0 0;padding:0;list-style:none;background:#0b1020;border:1px solid rgba(148,163,184,.4);border-radius:5px;max-height:180px;overflow:auto}.gb-war .trip-sug li{padding:4px 7px;cursor:pointer;color:#e2e8f0;font-size:13px}.gb-war .trip-sug li:hover{background:rgba(147,197,253,.18)}.gb-war .trip-out{margin-top:6px;font-size:13px;color:#e2e8f0}.gb-war .trip-total{margin-bottom:4px}.gb-war .trip-legs{margin:0;padding-left:18px;color:#cbd5e1;font-size:12.5px}.gb-war .trip-legs li{margin:2px 0}.gb-war .s-room{margin:4px 0 2px;font-size:14px;color:#cbd5e1}.gb-war .s-room b{font-size:20px;letter-spacing:.18em;color:#fbbf24}.gb-war .s-hint{font-size:11.5px;color:#94a3b8;margin:0 0 4px}.gb-war .s-durable{font-size:12px;line-height:1.35;margin:4px 0}.gb-war .s-durable.s-warn{color:#fbbf24}.gb-war .s-durable.s-ok{color:#94a3b8}`;
   document.head.appendChild(css);
 
   function start() {
@@ -31,7 +31,7 @@
     // ---- a sessao: servidor, socket e estado
     const qs = new URLSearchParams(location.search);
     const SRV = (window.GBWAR_SERVER || qs.get("server") || location.origin).replace(/\/+$/, "");
-    const net = { on: false, ws: null, room: null, name: "", players: [], want: false, retry: 0, status: "" };
+    const net = { on: false, ws: null, room: null, name: "", players: [], want: false, retry: 0, status: "", durable: null };
     try { net.name = localStorage.getItem(NAME_KEY) || ""; } catch (e) { /* */ }
     const wsURL = (code, name) => SRV.replace(/^http/i, "ws") + "/ws?room=" + encodeURIComponent(code) + "&era=" + encodeURIComponent(era) + "&name=" + encodeURIComponent(name || "Jogador");
 
@@ -210,6 +210,24 @@
     // ---- sessao: status, presenca, conecta/reconecta
     function status(t) { net.status = t; const el = document.querySelector("#gb-layers .gb-war .s-status"); if (el) el.textContent = t; }
     function renderPlayers() { const el = document.querySelector("#gb-layers .gb-war .s-players"); if (el) el.textContent = net.players.length ? "Na sessão: " + net.players.join(", ") : ""; }
+    function renderDurable() {
+      const el = document.querySelector("#gb-layers .gb-war .s-durable"); if (!el) return;
+      const d = SESSION ? net.durable : null;
+      el.textContent = d ? d.text : "";
+      el.className = "s-durable" + (d ? " " + d.cls : "");
+    }
+    async function checkDurable() {
+      try {
+        const r = await fetch(SRV + "/api/health");
+        const j = await r.json();
+        net.durable = j && j.redis
+          ? { text: "Sala salva no servidor", cls: "s-ok" }
+          : { text: "Atenção: servidor sem banco; a sala pode ser perdida se o servidor reiniciar. Use Exportar para backup.", cls: "s-warn" };
+      } catch (e) {
+        net.durable = { text: "Não foi possível verificar a durabilidade da sala.", cls: "s-ok" };
+      }
+      renderDurable();
+    }
     function refreshSessionBox() {
       const box = document.querySelector("#gb-layers .gb-war"); if (!box) return;
       const locked = SESSION || net.want;
@@ -218,7 +236,11 @@
       const bj = box.querySelector(".s-join"), bc = box.querySelector(".s-create"); if (bj) bj.disabled = locked; if (bc) bc.disabled = locked;
       const lv = box.querySelector(".s-leave"); if (lv) lv.hidden = !locked;
       const lk = box.querySelector(".s-link"); if (lk) lk.hidden = !SESSION;
+      const rm = box.querySelector(".s-room"); if (rm) rm.hidden = !SESSION;
+      const rc = box.querySelector(".s-room-code"); if (rc) rc.textContent = SESSION ? (net.room || "") : "";
+      const ht = box.querySelector(".s-hint"); if (ht) ht.hidden = !SESSION;
       renderPlayers();
+      renderDurable();
     }
     function connectRoom(code, name) {
       code = String(code || "").trim().toUpperCase();
@@ -242,6 +264,7 @@
           applyFull(m.state);
           status("Na sessão " + net.room);
           refreshSessionBox();
+          checkDurable();
         } else if (m.t === "op") applyOp(m.op);
         else if (m.t === "state") applyFull(m.state);
         else if (m.t === "presence") { net.players = m.players || []; renderPlayers(); }
@@ -257,7 +280,7 @@
     function leaveRoom() {
       net.want = false; SESSION = false; net.on = false;
       if (net.ws) { try { net.ws.close(); } catch (e) { /* */ } }
-      net.ws = null; net.room = null; net.players = []; status(""); refreshSessionBox();
+      net.ws = null; net.room = null; net.players = []; net.durable = null; status(""); refreshSessionBox();
     }
     async function createRoom(name) {
       status("Criando sessão…");
@@ -322,6 +345,9 @@
         <div class="srow"><input class="s-name" placeholder="Seu nome" maxlength="24" value="${esc(net.name)}"></div>
         <div class="srow"><input class="s-code" placeholder="CÓDIGO" maxlength="12"><button class="s-join">Entrar</button><button class="s-create">Criar</button></div>
         <button class="s-leave" hidden>Sair da sessão</button><button class="s-link" hidden>Copiar link</button>
+        <div class="s-room" hidden><span>Sala</span> <b class="s-room-code"></b></div>
+        <p class="s-hint" hidden>Use sempre o mesmo link: a sala é a campanha.</p>
+        <p class="s-durable"></p>
         <p class="dim s-status"></p><p class="dim s-players"></p>
         <h3>Guerra</h3>
         <label><input type="checkbox" class="show" checked> Mostrar cores de guerra</label>
@@ -382,7 +408,7 @@
     if (location.hostname.endsWith("github.io") && !window.GBWAR_SERVER && !qs.get("server")) status("Sessões: use a versão no Render ou ?server=URL.");
     const joinCode = qs.get("sala") || qs.get("room");
     if (joinCode) connectRoom(joinCode, net.name || "Jogador");
-    window.GBWAR = { state: () => ST, setSector, setNote, applyPowers, session: () => net, leave: leaveRoom, trip: { plan: planTrip, state: () => tripState, clear: clearTripPath } };
+    window.GBWAR = { state: () => ST, setSector, setNote, applyPowers, session: () => net, leave: leaveRoom, checkDurable, trip: { plan: planTrip, state: () => tripState, clear: clearTripPath } };
   }
   start();
 })();
