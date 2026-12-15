@@ -202,7 +202,7 @@
     const w = D.worlds[i]; GB.sel = { kind: "world", i }; GB.map.setFilter("world-sel", ["==", ["get", "i"], i]);
     const routes = D.routes.filter((r) => r.stops.includes(w[0])).map((r) => r.n);
     const powers = D.era ? D.era.powers.filter((p) => !p.removed && p.sectors.includes(w[6])).map((p) => p.n) : [];
-    const lines = [["Quadrado", w[5]], ["Setor", w[6] || "-"], ["Região", w[7] || "-"], ["Posição", `${w[1]}, ${w[2]}`], ["Tipo", kindWord[w[3]]], ["Nas rotas", rotas.join(", ") || "-"], ["Em " + (D.era ? D.era.date : "a era"), powers.join(", ") || "-"]];
+    const lines = [["Quadrado", w[5]], ["Setor", w[6] || "-"], ["Região", w[7] || "-"], ["Posição", `${w[1]}, ${w[2]}`], ["Tipo", kindWord[w[3]]], ["Nas rotas", routes.join(", ") || "-"], ["Em " + (D.era ? D.era.date : "a era"), powers.join(", ") || "-"]];
     open(`<h2>${esc(w[0])}</h2><table>${lines.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>${w[10] ? `<p class="gb-disagree">${esc(w[10])}</p>` : ""}`,
       [`MUNDO ${w[0]}`, `linha da tabela da galáxia ${w[8]} (data/galaxy/systems.json rows[id=${w[8]}]; tipo de posição ${["plate", "hand", "square"][w[3]]})`, ...lines.map(([k, v]) => `${k}: ${v}`), w[3] === 0 ? "fonte da posição: data/galaxy/base/positions.json (the Atlas galaxy plate, tools/galaxy-base/*)" : "", where(), buildLine()].filter(Boolean).join("\n"));
   }
