@@ -19,7 +19,7 @@
   const sqName = (x, y) => `${String.fromCharCode(67 + Math.floor(x))}-${Math.floor(y)}`;
   const KEY = "gb-state-" + (D.era || "base") + (D.public ? "-pub" : "");
   const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } })();
-  const ON = Object.assign({ art: true, regions: true, sectors: true, grid: true, routes_super: true, routes_major: true, routes_minor: true, routes_secret: true, mundos: true, approx: true, labels: true, era: true, flash: true, features: true, faults: false }, saved && saved.on);
+  const ON = Object.assign({ art: true, regions: true, sectors: true, grid: true, routes_super: true, routes_major: true, routes_minor: true, routes_secret: true, worlds: true, approx: true, labels: true, era: true, flash: true, features: true, faults: false }, saved && saved.on);
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ on: ON })); } catch (e) { /* private */ } };
 
   // ------------------------------------------------------------------ the region colours: one quiet analogous family (design 4.5), the Core warm
@@ -87,7 +87,7 @@
       art: { type: "raster", tiles: ["gbart://{z}/{x}/{y}"], tileSize: 256, minzoom: 0, maxzoom: D.art.max_zoom },
       regions: { type: "geojson", data: fc(regionF) }, regionLines: { type: "geojson", data: fc(regionLineF) }, regionLabels: { type: "geojson", data: fc(regionLabF) },
       sectors: { type: "geojson", data: fc(sectorF), promoteId: "i" }, sectorLabels: { type: "geojson", data: fc(sectorLabF) }, ghosts: { type: "geojson", data: fc(ghostF) },
-      mundos: { type: "geojson", data: fc(worldF), promoteId: "i" }, routes: { type: "geojson", data: fc(routeF), promoteId: "i" },
+      worlds: { type: "geojson", data: fc(worldF), promoteId: "i" }, routes: { type: "geojson", data: fc(routeF), promoteId: "i" },
       grid: { type: "geojson", data: fc(gridF) }, gridLabels: { type: "geojson", data: fc(gridLabF) },
       powers: { type: "geojson", data: fc(powerF) }, powerLabels: { type: "geojson", data: fc(powerLabF) }, marks: { type: "geojson", data: fc(markF) },
       flash: { type: "geojson", data: fc(flashF) }, seats: { type: "geojson", data: fc(seatF) }, beyond: { type: "geojson", data: fc(beyondF) }, features: { type: "geojson", data: fc(featF) }, faults: { type: "geojson", data: fc(faultF) } },
@@ -118,7 +118,7 @@
       { id: "route-secret", type: "line", source: "routes", filter: ["in", ["get", "cls"], ["literal", ["secret", "restricted"]]], minzoom: 2.6, layout: { "line-cap": "round", visibility: vis("routes_secret") }, paint: { "line-color": ["match", ["get", "cls"], "secret", "#d8b4fe", "#fca5a5"], "line-width": 1, "line-opacity": 0.75, "line-dasharray": [2, 2] } },
       { id: "route-hit", type: "line", source: "routes", paint: { "line-color": "#000", "line-width": 10, "line-opacity": 0 } },
       { id: "fault-dot", type: "circle", source: "faults", layout: { visibility: vis("faults") }, paint: { "circle-radius": 6, "circle-color": "rgba(239,68,68,.15)", "circle-stroke-color": "#f87171", "circle-stroke-width": 1.6 } },
-      // the mundos: dots coloured by region (the DK poster), by rank; a world known only by its square drawn HOLLOW and only at deep zoom (design 3.3)
+      // the worlds: dots coloured by region (the DK poster), by rank; a world known only by its square drawn HOLLOW and only at deep zoom (design 3.3)
       { id: "world-approx", type: "circle", source: "worlds", filter: ["==", ["get", "k"], 2], minzoom: 4.2, layout: { visibility: ON.worlds && ON.approx ? "visible" : "none" }, paint: { "circle-radius": 2.4, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": ["get", "c"], "circle-stroke-width": 1, "circle-stroke-opacity": 0.8 } },
       { id: "world-dot", type: "circle", source: "worlds", filter: ["all", ["<", ["get", "k"], 2], ["any", ["==", ["get", "rank"], 0], [">=", ["zoom"], ["match", ["get", "rank"], 1, 0.9, 2.3]]]], layout: { visibility: vis("worlds") }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, ["match", ["get", "rank"], 0, 2.4, 1.6], 6, ["match", ["get", "rank"], 0, 5, 1, 4, 3]], "circle-color": ["get", "c"], "circle-stroke-color": "#ffffff", "circle-stroke-width": ["match", ["get", "rank"], 0, 1, 0.5], "circle-stroke-opacity": 0.85 } },
       { id: "world-sel", type: "circle", source: "worlds", filter: ["==", ["get", "i"], -1], paint: { "circle-radius": 9, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#fff", "circle-stroke-width": 2 } },
@@ -237,7 +237,7 @@
     ...(D.public ? [] : [["Falhas (fora do jogo)", [["faults", `Problemas dos próprios dados (${D.faults.length})`]]]])];
   const LAYER_IDS = { art: ["art"], regions: ["region-fill", "region-glow", "region-line", "region-label"], sectors: ["sector-fill", "sector-line", "sector-line-derived", "sector-label", "ghost-fill", "ghost-line"], grid: ["grid", "grid-label"], features: ["feature-label", "feature-icon"],
     routes_super: ["route-super", "route-glow", "route-label"], routes_major: ["route-major", "route-glow", "route-label"], routes_minor: ["route-minor"], routes_secret: ["route-secret"],
-    mundos: ["world-dot", "world-label"], approx: ["world-approx", "world-label-3"], labels: ["world-label", "world-label-3", "sector-label", "region-label", "route-label"], era: ["power-fill", "power-line", "power-label", "mark-ring", "beyond-label", "seat-icon"], flash: ["flash-icon", "flash-label"], faults: ["fault-dot"] };
+    worlds: ["world-dot", "world-label"], approx: ["world-approx", "world-label-3"], labels: ["world-label", "world-label-3", "sector-label", "region-label", "route-label"], era: ["power-fill", "power-line", "power-label", "mark-ring", "beyond-label", "seat-icon"], flash: ["flash-icon", "flash-label"], faults: ["fault-dot"] };
   function applyVis() {
     const m = GB.map; if (!m) return;
     const on = (id) => { for (const [k, ids] of Object.entries(LAYER_IDS)) if (ids.includes(id) && !ON[k]) return false; if (id === "route-glow") return ON.routes_super || ON.routes_major; if (id === "route-label") return ON.labels && (ON.routes_super || ON.routes_major); return true; };
