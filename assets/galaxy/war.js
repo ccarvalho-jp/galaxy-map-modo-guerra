@@ -5,6 +5,8 @@
   "use strict";
   const KEY = "gb-war-v1";
   const NAME_KEY = "gb-war-name";
+  const LAST_ROOM_KEY = "gb-war-last-room";
+  const AUTO_ROOM_KEY = "gb-war-auto";
   // ---- calculadora de viagem (constantes fáceis de editar)
   const PC_POR_QUADRADO = 1533;   // 1 quadrado = 5.000 anos-luz
   const H_POR_PC = 0.048;         // 500 pc = 24 h
@@ -17,7 +19,7 @@
   let SESSION = false;
   const save = () => { if (SESSION) return; try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { /* */ } };
   const css = document.createElement("style");
-  css.textContent = `.gb-war h3{margin:10px 0 4px}.gb-war select,.gb-war button{background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 8px;font:inherit;cursor:pointer;margin:2px 4px 2px 0}.gb-war button:hover{border-color:#93c5fd;color:#fff}.gb-war button:disabled{opacity:.45;cursor:not-allowed}.gb-war input[type=color]{width:32px;height:24px;padding:0;border:1px solid rgba(148,163,184,.35);background:none;vertical-align:middle;cursor:pointer}.gb-war .row{display:flex;align-items:center;gap:8px;padding:2px 0;color:#cbd5e1;font-size:14px}.gb-war .dim{color:#94a3b8;font-size:12px}.gb-war .srow{display:flex;gap:4px;margin:3px 0}.gb-war .srow input{flex:1;min-width:0;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 6px;font:inherit}.gb-war .srow input.s-code{text-transform:uppercase;letter-spacing:.12em;max-width:110px;flex:none}.gb-war .srow input:disabled{opacity:.6}.gb-war textarea{width:100%;box-sizing:border-box;min-height:74px;max-height:200px;resize:vertical;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:6px;font-size:13px;line-height:1.35;font-family:inherit}.gb-war .meta{font-size:11px;color:#94a3b8}.gb-war .trip-field{position:relative;margin:3px 0}.gb-war .trip-field input{width:100%;box-sizing:border-box;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:5px 7px;font:inherit}.gb-war .trip-sug{position:absolute;z-index:6;left:0;right:0;top:100%;margin:2px 0 0;padding:0;list-style:none;background:#0b1020;border:1px solid rgba(148,163,184,.4);border-radius:5px;max-height:180px;overflow:auto}.gb-war .trip-sug li{padding:4px 7px;cursor:pointer;color:#e2e8f0;font-size:13px}.gb-war .trip-sug li:hover{background:rgba(147,197,253,.18)}.gb-war .trip-out{margin-top:6px;font-size:13px;color:#e2e8f0}.gb-war .trip-total{margin-bottom:4px}.gb-war .trip-legs{margin:0;padding-left:18px;color:#cbd5e1;font-size:12.5px}.gb-war .trip-legs li{margin:2px 0}.gb-war .s-room{margin:4px 0 2px;font-size:14px;color:#cbd5e1}.gb-war .s-room b{font-size:20px;letter-spacing:.18em;color:#fbbf24}.gb-war .s-hint{font-size:11.5px;color:#94a3b8;margin:0 0 4px}.gb-war .s-durable{font-size:12px;line-height:1.35;margin:4px 0}.gb-war .s-durable.s-warn{color:#fbbf24}.gb-war .s-durable.s-ok{color:#94a3b8}`;
+  css.textContent = `.gb-war h3{margin:10px 0 4px}.gb-war select,.gb-war button{background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 8px;font:inherit;cursor:pointer;margin:2px 4px 2px 0}.gb-war button:hover{border-color:#93c5fd;color:#fff}.gb-war button:disabled{opacity:.45;cursor:not-allowed}.gb-war input[type=color]{width:32px;height:24px;padding:0;border:1px solid rgba(148,163,184,.35);background:none;vertical-align:middle;cursor:pointer}.gb-war .row{display:flex;align-items:center;gap:8px;padding:2px 0;color:#cbd5e1;font-size:14px}.gb-war .dim{color:#94a3b8;font-size:12px}.gb-war .srow{display:flex;gap:4px;margin:3px 0}.gb-war .srow input{flex:1;min-width:0;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 6px;font:inherit}.gb-war .srow input.s-code{text-transform:uppercase;letter-spacing:.12em;max-width:110px;flex:none}.gb-war .srow input:disabled{opacity:.6}.gb-war textarea{width:100%;box-sizing:border-box;min-height:74px;max-height:200px;resize:vertical;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:6px;font-size:13px;line-height:1.35;font-family:inherit}.gb-war .meta{font-size:11px;color:#94a3b8}.gb-war .trip-field{position:relative;margin:3px 0}.gb-war .trip-field input{width:100%;box-sizing:border-box;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:5px 7px;font:inherit}.gb-war .trip-sug{position:absolute;z-index:6;left:0;right:0;top:100%;margin:2px 0 0;padding:0;list-style:none;background:#0b1020;border:1px solid rgba(148,163,184,.4);border-radius:5px;max-height:180px;overflow:auto}.gb-war .trip-sug li{padding:4px 7px;cursor:pointer;color:#e2e8f0;font-size:13px}.gb-war .trip-sug li:hover{background:rgba(147,197,253,.18)}.gb-war .trip-out{margin-top:6px;font-size:13px;color:#e2e8f0}.gb-war .trip-total{margin-bottom:4px}.gb-war .trip-legs{margin:0;padding-left:18px;color:#cbd5e1;font-size:12.5px}.gb-war .trip-legs li{margin:2px 0}.gb-war .s-room{margin:4px 0 2px;font-size:14px;color:#cbd5e1}.gb-war .s-room b{font-size:20px;letter-spacing:.18em;color:#fbbf24}.gb-war .s-hint{font-size:11.5px;color:#94a3b8;margin:0 0 4px}.gb-war .s-durable{font-size:12px;line-height:1.35;margin:4px 0}.gb-war .s-durable.s-warn{color:#fbbf24}.gb-war .s-durable.s-ok{color:#94a3b8}.gb-war .s-autoroom{display:flex;gap:6px;align-items:flex-start;font-size:11.5px;color:#94a3b8;margin:2px 0 4px;line-height:1.3}`;
   document.head.appendChild(css);
 
   function start() {
@@ -31,8 +33,13 @@
     // ---- a sessao: servidor, socket e estado
     const qs = new URLSearchParams(location.search);
     const SRV = (window.GBWAR_SERVER || qs.get("server") || location.origin).replace(/\/+$/, "");
-    const net = { on: false, ws: null, room: null, name: "", players: [], want: false, retry: 0, status: "", durable: null };
+    const net = { on: false, ws: null, room: null, name: "", players: [], want: false, retry: 0, status: "", durable: null, auto: false };
     try { net.name = localStorage.getItem(NAME_KEY) || ""; } catch (e) { /* */ }
+    let autoRoom = true;
+    try { const v = localStorage.getItem(AUTO_ROOM_KEY); if (v !== null) autoRoom = v === "1"; } catch (e) { /* */ }
+    const readLastRoom = () => { try { const j = JSON.parse(localStorage.getItem(LAST_ROOM_KEY) || "null"); return j && j.code ? j : null; } catch (e) { return null; } };
+    const saveLastRoom = (code, name, eraId) => { try { localStorage.setItem(LAST_ROOM_KEY, JSON.stringify({ code, name, era: eraId })); } catch (e) { /* */ } };
+    const clearLastRoom = () => { try { localStorage.removeItem(LAST_ROOM_KEY); } catch (e) { /* */ } };
     const wsURL = (code, name) => SRV.replace(/^http/i, "ws") + "/ws?room=" + encodeURIComponent(code) + "&era=" + encodeURIComponent(era) + "&name=" + encodeURIComponent(name || "Jogador");
 
     // ---- camada de guerra (por cima do preenchimento dos setores, abaixo das linhas)
@@ -253,12 +260,12 @@
       renderPlayers();
       renderDurable();
     }
-    function connectRoom(code, name) {
+    function connectRoom(code, name, auto) {
       code = String(code || "").trim().toUpperCase();
       if (!code) return status("Informe o código da sala.");
       net.name = String(name || "Jogador").trim().slice(0, 24) || "Jogador";
       try { localStorage.setItem(NAME_KEY, net.name); } catch (e) { /* */ }
-      net.room = code; net.want = true; net.retry = 0; net.err = ""; refreshSessionBox(); openSocket();
+      net.room = code; net.want = true; net.retry = 0; net.err = ""; net.auto = !!auto; refreshSessionBox(); openSocket();
     }
     function openSocket() {
       if (!net.want) return;
@@ -272,14 +279,16 @@
         if (m.t === "init") {
           if (m.era && m.era !== era) { net.err = "Esta sala é da era " + m.era + "; abra o mapa dessa era."; status(net.err); net.want = false; try { ws.close(); } catch (e) { /* */ } return; }
           SESSION = true; net.on = true; net.room = m.room || net.room; net.players = m.players || [];
+          saveLastRoom(net.room, net.name, m.era || era);
           applyFull(m.state);
-          status("Na sessão " + net.room);
+          status(net.auto ? "Reconectado na sala " + net.room : "Na sessão " + net.room);
+          net.auto = false;
           refreshSessionBox();
           checkDurable();
         } else if (m.t === "op") applyOp(m.op);
         else if (m.t === "state") applyFull(m.state);
         else if (m.t === "presence") { net.players = m.players || []; renderPlayers(); }
-        else if (m.t === "error") { net.err = m.m || "Erro na sessão."; status(net.err); net.want = false; }
+        else if (m.t === "error") { net.err = m.m || "Erro na sessão."; if (/nao encontrada|não encontrada/i.test(net.err)) { clearLastRoom(); net.auto = false; } status(net.err); net.want = false; }
       };
       ws.onclose = () => {
         net.on = false; net.ws = null;
@@ -289,7 +298,7 @@
       ws.onerror = () => { /* onclose cuida */ };
     }
     function leaveRoom() {
-      net.want = false; SESSION = false; net.on = false;
+      net.want = false; SESSION = false; net.on = false; clearLastRoom();
       if (net.ws) { try { net.ws.close(); } catch (e) { /* */ } }
       net.ws = null; net.room = null; net.players = []; net.durable = null; status(""); refreshSessionBox();
     }
@@ -358,6 +367,7 @@
         <button class="s-leave" hidden>Sair da sessão</button><button class="s-link" hidden>Copiar link</button>
         <div class="s-room" hidden><span>Sala</span> <b class="s-room-code"></b></div>
         <p class="s-hint" hidden>Use sempre o mesmo link: a sala é a campanha.</p>
+        <label class="s-autoroom"><input type="checkbox" class="s-auto"${autoRoom ? " checked" : ""}> Entrar automaticamente nesta sala ao abrir o mapa</label>
         <p class="s-durable"></p>
         <p class="dim s-status"></p><p class="dim s-players"></p>
         <h3>Guerra</h3>
@@ -379,6 +389,8 @@
       div.querySelector(".s-create").onclick = () => createRoom(div.querySelector(".s-name").value);
       div.querySelector(".s-leave").onclick = () => leaveRoom();
       div.querySelector(".s-link").onclick = () => copyLink();
+      const autoEl = div.querySelector(".s-auto");
+      if (autoEl) autoEl.onchange = () => { autoRoom = autoEl.checked; try { localStorage.setItem(AUTO_ROOM_KEY, autoRoom ? "1" : "0"); } catch (e) { /* */ } };
       div.querySelector(".show").onchange = (e) => map.setLayoutProperty("war-fill", "visibility", e.target.checked ? "visible" : "none");
       div.querySelector(".brush").onchange = (e) => { brush.on = e.target.checked; map.getCanvas().style.cursor = brush.on ? "crosshair" : ""; };
       const bo = div.querySelector(".bo"), bc = div.querySelector(".bc");
@@ -420,6 +432,7 @@
     if (location.hostname.endsWith("github.io") && !window.GBWAR_SERVER && !qs.get("server")) status("Sessões: use a versão no Render ou ?server=URL.");
     const joinCode = qs.get("sala") || qs.get("room");
     if (joinCode) connectRoom(joinCode, net.name || "Jogador");
+    else if (autoRoom) { const last = readLastRoom(); if (last && last.era === era) connectRoom(last.code, last.name || net.name || "Jogador", true); }
     window.GBWAR = { state: () => ST, setSector, setNote, applyPowers, session: () => net, leave: leaveRoom, checkDurable, trip: { plan: planTrip, state: () => tripState, clear: clearTripPath } };
   }
   start();
