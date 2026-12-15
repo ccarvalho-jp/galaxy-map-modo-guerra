@@ -1,0 +1,17 @@
+{
+  "name": "galaxy-map-war-server",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Sessoes multiplayer do modo guerra (WebSocket) para o mapa da galaxia.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  }
+}

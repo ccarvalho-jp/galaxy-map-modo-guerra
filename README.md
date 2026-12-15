@@ -12,6 +12,12 @@ An interactive, zoomable map of the whole galaxy as it stands in Jordan's solo t
 
 - The galaxy art: a published picture with no licence to share it. The sectors are drawn from the campaign's own sector shapes.
 
+## War mode and shared sessions
+
+- **War mode** (`assets/galaxy/war.js`) runs on the two base maps (`4aby/`, `clone-wars/`): paint sectors, set each sector's holder and colour, recolour the powers, and export/import the painting as JSON.
+- **Sessions** (multiplayer): a small Node + WebSocket server in `server/` keeps one shared room state, so several players paint the same map live. Create a room (get a code/link) or join one; everyone sees the changes. See `server/README.md` for running and deploying (Render blueprint in `render.yaml`, free Redis via Upstash).
+- Local-only play still works with no server: the painting is saved in the browser (`localStorage`).
+
 ## Licences
 
 - Leaflet 1.9.4, BSD-2-Clause: see `THIRD-PARTY.md` and `assets/vendor/leaflet/LICENSE` on the `gh-pages` branch.

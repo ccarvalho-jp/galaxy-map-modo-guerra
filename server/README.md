@@ -1,0 +1,59 @@
+# Servidor de sessões do modo guerra
+
+Serve o site (estático) e o **WebSocket das salas**, pra que vários jogadores pintem o
+mesmo mapa ao vivo. Estado autoritativo por sala: `{ era, rev, sectors, powers }`.
+
+## Rodar local
+
+```bash
+cd server
+npm install
+PORT=3000 npm start
+```
+
+Abra http://localhost:3000/clone-wars/ (ou `/4aby/`), abra **Layers → Sessão**, clique em
+**Criar** e compartilhe o código (ou o botão **Copiar link**).
+
+Sem variáveis de ambiente, a persistência é um arquivo local `server/.data/rooms.json`.
+
+## Deploy no Render
+
+1. **Banco grátis (Upstash Redis):** crie um banco em https://upstash.com e copie
+   `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`.
+2. **Render:** New → **Blueprint**, aponte para este repositório (usa o `render.yaml`).
+   Ou New → **Web Service** com:
+   - Root Directory: `server`
+   - Build Command: `npm install`
+   - Start Command: `node server.js`
+   - Plan: **Free**
+3. Em **Environment**, defina as duas variáveis do Upstash.
+4. Deploy. A URL fica tipo `https://galaxy-map-modo-guerra.onrender.com`.
+
+Jogue em:
+
+- `https://<servico>.onrender.com/clone-wars/`
+- `https://<servico>.onrender.com/4aby/`
+
+## Usar o GitHub Pages com o servidor do Render
+
+O Pages é só estático; pra abrir pelo Pages e conectar no servidor, passe a URL:
+
+```
+https://ccarvalho-jp.github.io/galaxy-map-modo-guerra/clone-wars/?server=https://<servico>.onrender.com
+```
+
+Ou defina `window.GBWAR_SERVER = "https://<servico>.onrender.com"` antes de carregar o `war.js`.
+
+## Limites do plano Free do Render
+
+- O serviço **dorme após 15 min sem tráfego** (inclui mensagens de WebSocket). O primeiro
+  acesso depois disso leva ~1 min pra acordar. Se incomodar, use plano pago ou Fly.io.
+
+## Protocolo (resumo)
+
+- `POST /api/rooms {era}` → `{code}`
+- `GET /api/rooms/:code` → `{era, rev, updated}`
+- `GET /api/health`
+- `WS /ws?room=CODE&era=4aby|clone-wars&name=...`
+  - servidor → cliente: `init` / `op` / `state` / `presence` / `error`
+  - cliente → servidor: `paint` / `power` / `clear` / `replace`
