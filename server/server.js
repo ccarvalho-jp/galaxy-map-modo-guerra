@@ -69,7 +69,7 @@ server.on("upgrade", (req, socket, head) => {
   wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req));
 });
 
-const pickState = (room) => ({ sectors: room.sectors || {}, powers: room.powers || {}, notes: room.notes || {}, trip: room.trip || null, title: room.title || null });
+const pickState = (room) => ({ sectors: room.sectors || {}, powers: room.powers || {}, notes: room.notes || {}, trip: room.trip || null, title: room.title || null, factions: room.factions || null, contours: room.contours || [] });
 const namesOf = (live) => [...new Set([...live.sockets].map((s) => s.meta && s.meta.name).filter(Boolean))];
 
 function broadcast(live, msg, except) {
@@ -86,6 +86,28 @@ function persistSoon(live) {
 
 const HEX = /^#[0-9a-fA-F]{3,8}$/;
 const clean = (v, n) => String(v == null ? "" : v).slice(0, n);
+function sanitizeFactions(list) {
+  if (!Array.isArray(list)) return null;
+  const out = [];
+  for (const f of list.slice(0, 200)) {
+    if (!f || !f.id) continue;
+    const colour = clean(f.colour, 9);
+    if (!HEX.test(colour)) continue;
+    out.push({ id: clean(f.id, 120), n: clean(f.n, 120) || "Facção", colour, custom: !!f.custom, removed: !!f.removed });
+  }
+  return out;
+}
+function sanitizeContours(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const c of list.slice(0, 200)) {
+    if (!c || !c.id || !c.factionId) continue;
+    const ring = Array.isArray(c.ring) ? c.ring.filter((n) => Number.isFinite(n)).slice(0, 4000) : [];
+    if (ring.length < 6 || ring.length % 2) continue;
+    out.push({ id: clean(c.id, 80), factionId: clean(c.factionId, 120), ring });
+  }
+  return out;
+}
 
 wss.on("connection", async (ws, req) => {
   let u; try { u = new URL(req.url, "http://localhost"); } catch (e) { ws.close(); return; }
@@ -98,7 +120,7 @@ wss.on("connection", async (ws, req) => {
   if (!live) {
     const stored = await store.get(code);
     if (!stored) { ws.send(JSON.stringify({ t: "error", m: "Sala nao encontrada." })); ws.close(); return; }
-    stored.sectors = stored.sectors || {}; stored.powers = stored.powers || {}; stored.notes = stored.notes || {}; stored.trip = stored.trip || null; stored.title = stored.title || null;
+    stored.sectors = stored.sectors || {}; stored.powers = stored.powers || {}; stored.notes = stored.notes || {}; stored.trip = stored.trip || null; stored.title = stored.title || null; stored.factions = stored.factions || null; stored.contours = stored.contours || [];
     live = { code, room: stored, sockets: new Set(), timer: null };
     rooms.set(code, live);
   }
@@ -170,6 +192,30 @@ wss.on("connection", async (ws, req) => {
       r.rev++;
       broadcast(live, { t: "op", op: { t: "trip", o: r.trip ? o : "", d: r.trip ? d : "" }, rev: r.rev }, ws);
       persistSoon(live);
+    } else if (m.t === "factions") {
+      const list = sanitizeFactions(m.list);
+      if (list) {
+        r.factions = list; r.rev++;
+        broadcast(live, { t: "op", op: { t: "factions", list }, rev: r.rev }, ws);
+        persistSoon(live);
+      }
+    } else if (m.t === "contourAdd") {
+      const c = sanitizeContours([m.contour])[0];
+      if (c) {
+        r.contours = r.contours || [];
+        if (r.contours.length < 200 && !r.contours.find((x) => x.id === c.id)) {
+          r.contours.push(c); r.rev++;
+          broadcast(live, { t: "op", op: { t: "contourAdd", contour: c }, rev: r.rev }, ws);
+          persistSoon(live);
+        }
+      }
+    } else if (m.t === "contourDel") {
+      const id = clean(m.id, 80);
+      if (id) {
+        r.contours = (r.contours || []).filter((x) => x.id !== id); r.rev++;
+        broadcast(live, { t: "op", op: { t: "contourDel", id }, rev: r.rev }, ws);
+        persistSoon(live);
+      }
     } else if (m.t === "clear") {
       r.sectors = {}; r.powers = {}; r.rev++;   // as notas e a viagem NAO sao apagadas no clear
       broadcast(live, { t: "state", state: pickState(r), rev: r.rev });
@@ -186,7 +232,9 @@ wss.on("connection", async (ws, req) => {
       for (const [k, v] of Object.entries(s.notes || {}).slice(0, MAX_NOTES)) {
         if (v && typeof v.text === "string" && v.text.trim()) notes[clean(k, 120)] = { text: clean(v.text, 2000), by: clean(v.by, 120) || "Jogador", at: Number(v.at) || Date.now() };
       }
-      r.sectors = sectors; r.powers = powers; r.notes = notes; r.rev++;
+      const facts = Array.isArray(s.factions) ? sanitizeFactions(s.factions) : (r.factions || null);
+      const cts = Array.isArray(s.contours) ? sanitizeContours(s.contours) : (r.contours || []);
+      r.sectors = sectors; r.powers = powers; r.notes = notes; r.factions = facts; r.contours = cts; r.rev++;
       broadcast(live, { t: "state", state: pickState(r), rev: r.rev });
       persistSoon(live);
     }

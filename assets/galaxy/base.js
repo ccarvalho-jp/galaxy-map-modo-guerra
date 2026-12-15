@@ -201,14 +201,14 @@
   function showWorld(i) {
     const w = D.worlds[i]; GB.sel = { kind: "world", i }; GB.map.setFilter("world-sel", ["==", ["get", "i"], i]);
     const routes = D.routes.filter((r) => r.stops.includes(w[0])).map((r) => r.n);
-    const powers = D.era ? D.era.powers.filter((p) => p.sectors.includes(w[6])).map((p) => p.n) : [];
+    const powers = D.era ? D.era.powers.filter((p) => !p.removed && p.sectors.includes(w[6])).map((p) => p.n) : [];
     const lines = [["Quadrado", w[5]], ["Setor", w[6] || "-"], ["Região", w[7] || "-"], ["Posição", `${w[1]}, ${w[2]}`], ["Tipo", kindWord[w[3]]], ["Nas rotas", rotas.join(", ") || "-"], ["Em " + (D.era ? D.era.date : "a era"), powers.join(", ") || "-"]];
     open(`<h2>${esc(w[0])}</h2><table>${lines.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>${w[10] ? `<p class="gb-disagree">${esc(w[10])}</p>` : ""}`,
       [`MUNDO ${w[0]}`, `linha da tabela da galáxia ${w[8]} (data/galaxy/systems.json rows[id=${w[8]}]; tipo de posição ${["plate", "hand", "square"][w[3]]})`, ...lines.map(([k, v]) => `${k}: ${v}`), w[3] === 0 ? "fonte da posição: data/galaxy/base/positions.json (the Atlas galaxy plate, tools/galaxy-base/*)" : "", where(), buildLine()].filter(Boolean).join("\n"));
   }
   function showSector(i) {
     const s = D.sectors[i]; GB.sel = { kind: "sector", i }; GB.map.setFilter("sector-sel", ["==", ["get", "i"], i]);
-    const ws = D.worlds.filter((w) => w[6] === s.n); const powers = D.era ? D.era.powers.filter((p) => p.sectors.includes(s.n)).map((p) => p.n) : [];
+    const ws = D.worlds.filter((w) => w[6] === s.n); const powers = D.era ? D.era.powers.filter((p) => !p.removed && p.sectors.includes(s.n)).map((p) => p.n) : [];
     const lines = [["Região", D.regions[s.r] ? D.regions[s.r].n : "-"], ["Área", `${s.a} quadrados`], ["Mundos", `${ws.length} (${ws.filter((w) => w[3] < 2).length} posicionados)`], ["Dominado em " + (D.era ? D.era.date : "a era"), powers.join(", ") || "-"], ["Forma", s.derived === false ? `TRAÇADO do mapa oficial de setores de ${({ "outer-rim": "Outer Rim", "mid-rim": "Mid Rim", "expansion-region": "Expansion Region" })[s.traced] || s.traced} (borda sólida)` : "DERIVADO da lista do apêndice oficial (borda tracejada)"]];
     open(`<h2>Setor ${esc(s.n.replace(/\*$/, ""))}</h2><table>${lines.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table><p class="dim">${ws.slice(0, 40).map((w) => esc(w[0])).join(", ")}${ws.length > 40 ? " ..." : ""}</p>`,
       [`SETOR ${s.n}`, `data/galaxy/sector-shapes.json sectors["${s.n}"] (tools/galaxy-base/partition.py)`, ...lines.map(([k, v]) => `${k}: ${v}`), `mundos: ${ws.map((w) => w[0]).join(", ")}`, where(), buildLine()].join("\n"));

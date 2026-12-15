@@ -1,7 +1,7 @@
 # Servidor de sessões do modo guerra
 
 Serve o site (estático) e o **WebSocket das salas**, pra que vários jogadores pintem o
-mesmo mapa ao vivo. Estado autoritativo por sala: `{ era, rev, sectors, powers }`.
+mesmo mapa ao vivo. Estado autoritativo por sala: `{ era, rev, sectors, powers, notes, trip, title, factions, contours }`.
 
 ## Rodar local
 
@@ -11,8 +11,8 @@ npm install
 PORT=3000 npm start
 ```
 
-Abra http://localhost:3000/clone-wars/ (ou `/4aby/`), abra **Layers → Sessão**, clique em
-**Criar** e compartilhe o código (ou o botão **Copiar link**).
+Abra http://localhost:3000/clone-wars/ (ou `/4aby/`), clique em **Sessão** na barra do topo,
+clique em **Criar** e compartilhe o código (ou o botão **Copiar link**).
 
 Sem variáveis de ambiente, a persistência é um arquivo local `server/.data/rooms.json`.
 
@@ -58,6 +58,7 @@ Ou defina `window.GBWAR_SERVER = "https://<servico>.onrender.com"` antes de carr
 - **600 setores pintados por sala** (novos setores além disso são ignorados; cores de setores já pintados ainda podem mudar).
 - **400 notas por sala**; cada nota guarda até 2000 caracteres e o autor (até 120).
 - **20 salas por hora por IP** (`ROOMS_PER_HOUR` para ajustar).
+- **200 facções** e **200 contornos** por sala; cada contorno guarda até 4000 coordenadas.
 - Salas duram **180 dias** sem uso (renovado a cada gravação).
 - `/` redireciona para `/clone-wars/`; só `clone-wars/`, `4aby/` e `assets/` são publicados.
 
@@ -68,6 +69,10 @@ Ou defina `window.GBWAR_SERVER = "https://<servico>.onrender.com"` antes de carr
 - `GET /api/health`
 - `WS /ws?room=CODE&era=4aby|clone-wars&name=...`
   - servidor → cliente: `init` / `op` / `state` / `presence` / `error`
-  - cliente → servidor: `paint` / `power` / `note` / `trip` / `clear` / `replace`
-- Notas: `{t:"note", world, text, by}` → o servidor grava `{text, by, at}` e transmite `op:{t:"note", ...}`. Texto vazio apaga a nota. `clear` **não** apaga notas.
+  - cliente → servidor: `paint` / `power` / `note` / `trip` / `title` / `factions` / `contourAdd` / `contourDel` / `clear` / `replace`
+- Notas: `{t:"note", world, text, by}` → o servidor grava `{text, by, at}` e transmite `op:{t:"note", ...}`. Texto vazio apaga a nota. `clear` **não** apaga notas, viagem, título, facções nem contornos.
 - Viagem: `{t:"trip", o, d}` (vazio limpa) → o servidor guarda a origem/destino da sala, inclui `trip` no `init`/`state` e transmite `op:{t:"trip", ...}`; cada cliente calcula e desenha a mesma rota. `clear` **não** apaga a viagem.
+- Título: `{t:"title", title, sub}` (vazio restaura o padrão) → o servidor guarda `{t,s}` e transmite `op:{t:"title", ...}`.
+- Facções: `{t:"factions", list:[{id,n,colour,custom,removed}]}` → lista completa (as que não vierem são removidas); o servidor guarda e transmite `op:{t:"factions", list}`.
+- Contornos: `{t:"contourAdd", contour:{id,factionId,ring:[x,y,...]}}` e `{t:"contourDel", id}`; `ring` em coordenadas de quadrado da grade.
+- Exportar/Importar inclui `factions` e `contours`; `clear` mantém os dois.

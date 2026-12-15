@@ -14,19 +14,40 @@
   const MULT = { super: 1, major: 1, minor: 1.25, secret: 1.5, restricted: 1.5 };  // por D.routes[i].c
   const K_VIZINHOS = 5;           // candidatos de entrada/saída por planeta
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  let ST = { sectors: {}, powers: {}, notes: {} };
-  try { const j = JSON.parse(localStorage.getItem(KEY) || "null"); if (j) ST = { sectors: j.sectors || {}, powers: j.powers || {}, notes: j.notes || {} }; } catch (e) { /* */ }
+  let ST = { sectors: {}, powers: {}, notes: {}, factions: null, contours: [] };
+  try { const j = JSON.parse(localStorage.getItem(KEY) || "null"); if (j) ST = { sectors: j.sectors || {}, powers: j.powers || {}, notes: j.notes || {}, factions: Array.isArray(j.factions) ? j.factions : null, contours: Array.isArray(j.contours) ? j.contours : [] }; } catch (e) { /* */ }
   let SESSION = false;
   const save = () => { if (SESSION) return; try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { /* */ } };
   const css = document.createElement("style");
   css.textContent = `.gb-war h3{margin:10px 0 4px}.gb-war select,.gb-war button{background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 8px;font:inherit;cursor:pointer;margin:2px 4px 2px 0}.gb-war button:hover{border-color:#93c5fd;color:#fff}.gb-war button:disabled{opacity:.45;cursor:not-allowed}.gb-war input[type=color]{width:32px;height:24px;padding:0;border:1px solid rgba(148,163,184,.35);background:none;vertical-align:middle;cursor:pointer}.gb-war .row{display:flex;align-items:center;gap:8px;padding:2px 0;color:#cbd5e1;font-size:14px}.gb-war .dim{color:#94a3b8;font-size:12px}.gb-war .srow{display:flex;gap:4px;margin:3px 0}.gb-war .srow input{flex:1;min-width:0;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:4px 6px;font:inherit}.gb-war .srow input.s-code{text-transform:uppercase;letter-spacing:.12em;max-width:110px;flex:none}.gb-war .srow input:disabled{opacity:.6}.gb-war textarea{width:100%;box-sizing:border-box;min-height:74px;max-height:200px;resize:vertical;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:6px;font-size:13px;line-height:1.35;font-family:inherit}.gb-war .meta{font-size:11px;color:#94a3b8}.gb-war .trip-field{position:relative;margin:3px 0}.gb-war .trip-field input{width:100%;box-sizing:border-box;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:5px 7px;font:inherit}.gb-war .trip-sug{position:absolute;z-index:6;left:0;right:0;top:100%;margin:2px 0 0;padding:0;list-style:none;background:#0b1020;border:1px solid rgba(148,163,184,.4);border-radius:5px;max-height:180px;overflow:auto}.gb-war .trip-sug li{padding:4px 7px;cursor:pointer;color:#e2e8f0;font-size:13px}.gb-war .trip-sug li:hover{background:rgba(147,197,253,.18)}.gb-war .trip-out{margin-top:6px;font-size:13px;color:#e2e8f0}.gb-war .trip-total{margin-bottom:4px}.gb-war .trip-legs{margin:0;padding-left:18px;color:#cbd5e1;font-size:12.5px}.gb-war .trip-legs li{margin:2px 0}.gb-war .s-room{margin:4px 0 2px;font-size:14px;color:#cbd5e1}.gb-war .s-room b{font-size:20px;letter-spacing:.18em;color:#fbbf24}.gb-war .s-hint{font-size:11.5px;color:#94a3b8;margin:0 0 4px}.gb-war .s-durable{font-size:12px;line-height:1.35;margin:4px 0}.gb-war .s-durable.s-warn{color:#fbbf24}.gb-war .s-durable.s-ok{color:#94a3b8}.gb-war .s-autoroom{display:flex;gap:6px;align-items:flex-start;font-size:11.5px;color:#94a3b8;margin:2px 0 4px;line-height:1.3}.gb-win{position:fixed;top:62px;right:10px;width:300px;max-height:calc(100vh - 120px);background:rgba(5,8,18,.92);border:1px solid rgba(148,163,184,.3);border-radius:6px;z-index:9;backdrop-filter:blur(6px);display:flex;flex-direction:column;overflow:hidden}.gb-win[hidden]{display:none}.gb-win-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-bottom:1px solid rgba(148,163,184,.25);cursor:move;font:600 11px/1 "Cinzel SemiBold",serif;letter-spacing:.16em;text-transform:uppercase;color:#cbd5e1;background:rgba(5,8,18,.6)}.gb-win-x{background:none;border:0;color:#94a3b8;font-size:20px;line-height:1;cursor:pointer;padding:0 2px}.gb-win-x:hover{color:#fff}.gb-win-b{overflow:auto;padding:8px 12px 10px}#gb-warbtns{display:flex;gap:6px;flex-wrap:wrap}#gb-top{flex-wrap:wrap}.gb-wbtn{background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}.gb-wbtn:hover{border-color:#93c5fd;color:#fff}.gb-wbtn[aria-pressed="true"]{border-color:#93c5fd;color:#fff;background:rgba(30,58,95,.65)}@media (max-width:760px){.gb-win{left:10px;right:10px;width:auto;top:56px}}@media (max-width:1100px){#gb-warbtns{order:3;flex-basis:100%}}`;
   document.head.appendChild(css);
+  const css2 = document.createElement("style");
+  css2.textContent = `.gb-war .fx-row{border-bottom:1px solid rgba(148,163,184,.16);padding:5px 0}.gb-war .fx-top{display:flex;gap:6px;align-items:center}.gb-war .fx-n{flex:1;min-width:0;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:3px 6px;font:inherit}.gb-war .fx-del{color:#fca5a5}.gb-war .fx-meta,.gb-war .fx-ct{display:flex;gap:8px;align-items:center;font-size:12px;color:#94a3b8;margin-top:3px}.gb-war .fx-ct button{font-size:11px;padding:2px 6px}.gb-war .fx-ctdel{color:#fca5a5}#gb-draw-hint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;display:flex;gap:10px;align-items:center;background:rgba(5,8,18,.94);border:1px solid rgba(251,191,36,.6);border-radius:6px;padding:8px 12px;color:#e2e8f0;font-size:13px;max-width:92vw}#gb-draw-hint button{background:rgba(5,8,18,.85);color:#e2e8f0;border:1px solid rgba(148,163,184,.4);border-radius:5px;padding:4px 9px;font:inherit;cursor:pointer}#gb-draw-hint button:hover{border-color:#fca5a5;color:#fff}`;
+  document.head.appendChild(css2);
 
   function start() {
     const GB = window.GB, map = GB && GB.map, D = window.GBASE;
     if (!map || !D || !D.era || !document.querySelector("#gb-layers h3") || !map.isStyleLoaded()) return setTimeout(start, 300);
     const powers = D.era.powers, idx = new Map(D.sectors.map((s, i) => [s.n, i]));
-    const powerByName = (n) => powers.find((p) => p.n === n);
+    powers.forEach((p) => { p._orig = p.colour; p._origN = p.n; p.custom = false; p.removed = false; });
+    for (const p of powers) { const c = ST.powers && ST.powers[p.id]; if (c && /^#[0-9a-f]{3,8}$/i.test(c)) p.colour = c; }
+    const POWER_PT = {
+      "Galactic Empire": "Império Galáctico",
+      "Hutt Space": "Espaço Hutt",
+      "Corporate Sector Authority": "Autoridade do Setor Corporativo",
+      "Hapes Consortium": "Consórcio Hapes",
+      "Chiss Ascendancy": "Ascendência Chiss",
+      "The Centrality": "A Centralidade",
+      "Bothan Space": "Espaço Bothan",
+      "The Senex-Juvex Houses": "As Casas Senex-Juvex",
+      "Alliance to Restore the Republic": "Aliança para Restaurar a República",
+      "Galactic Republic": "República Galáctica",
+      "Confederacy of Independent Systems": "Confederação de Sistemas Independentes",
+      "Contested space": "Espaço contestado"
+    };
+    powers.forEach((p) => { const pt = POWER_PT[p.n]; if (pt) p.n = pt; });
+    let CONTOURS = Array.isArray(ST.contours) ? ST.contours.slice() : [];
+    const powerByName = (n) => powers.find((p) => !p.removed && p.n === n);
     const worldByName = new Map((D.worlds || []).map((w) => [w[0], w]));
     const era = D.era.id;
 
@@ -81,6 +102,29 @@
       for (const n of Object.keys(ST.notes)) { const w = worldByName.get(n); if (w) feats.push({ type: "Feature", properties: { n }, geometry: { type: "Point", coordinates: GB.toLL(w[1], w[2]) } }); }
       s.setData({ type: "FeatureCollection", features: feats });
     };
+
+    // ---- territorios desenhados a mao (contornos por faccao)
+    const TERR_EMPTY = { type: "FeatureCollection", features: [] };
+    if (!map.getSource("warterr")) map.addSource("warterr", { type: "geojson", data: TERR_EMPTY });
+    if (!map.getSource("warterr-draft")) map.addSource("warterr-draft", { type: "geojson", data: TERR_EMPTY });
+    const terrBefore = map.getLayer("world-label") ? "world-label" : undefined;
+    if (!map.getLayer("warterr-fill")) map.addLayer({ id: "warterr-fill", type: "fill", source: "warterr", paint: { "fill-color": ["get", "colour"], "fill-opacity": 0.24 } }, terrBefore);
+    if (!map.getLayer("warterr-line")) map.addLayer({ id: "warterr-line", type: "line", source: "warterr", paint: { "line-color": ["get", "colour"], "line-width": 1.8, "line-opacity": 0.95 } }, terrBefore);
+    if (!map.getLayer("warterr-draft")) map.addLayer({ id: "warterr-draft", type: "line", source: "warterr-draft", paint: { "line-color": "#fbbf24", "line-width": 1.6, "line-dasharray": [2, 1.5], "line-opacity": 0.95 } }, terrBefore);
+    function drawTerritories() {
+      const s = map.getSource("warterr"); if (!s) return;
+      const feats = [];
+      for (const c of CONTOURS) {
+        const f = powers.find((p) => p.id === c.factionId);
+        if (!f || f.removed || !Array.isArray(c.ring) || c.ring.length < 6) continue;
+        const ring = [];
+        for (let i = 0; i + 1 < c.ring.length; i += 2) ring.push(GB.toLL(c.ring[i], c.ring[i + 1]));
+        if (!ring.length) continue;
+        ring.push(ring[0]);
+        feats.push({ type: "Feature", properties: { id: c.id, factionId: c.factionId, colour: f.colour }, geometry: { type: "Polygon", coordinates: [ring] } });
+      }
+      s.setData({ type: "FeatureCollection", features: feats });
+    }
 
     // ---- calculadora de viagem (so no cliente): sempre pelas rotas, so as pontas saem da rota
     const TRIP_EMPTY = { type: "FeatureCollection", features: [] };
@@ -207,35 +251,93 @@
 
     const applySector = (name, c, o) => { const i = idx.get(name); if (i == null) return; if (c) { ST.sectors[name] = { c, o: o || "" }; map.setFeatureState({ source: "sectors", id: i }, { wc: c }); } else { delete ST.sectors[name]; map.removeFeatureState({ source: "sectors", id: i }, "wc"); } };
     const applyAll = () => { for (const n of Object.keys(ST.sectors)) { const i = idx.get(n); if (i != null) map.setFeatureState({ source: "sectors", id: i }, { wc: ST.sectors[n].c }); } };
-    function applyFull(state) { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST = { sectors: (state && state.sectors) || {}, powers: (state && state.powers) || {}, notes: (state && state.notes) || {} }; applyAll(); applyPowers(); drawNotes(); applySharedTrip(state && state.trip); applyTitle(state && state.title); }
+    function applyFull(state) {
+      Object.keys(ST.sectors).forEach((n) => applySector(n, null));
+      ST = { sectors: (state && state.sectors) || {}, powers: (state && state.powers) || {}, notes: (state && state.notes) || {}, factions: Array.isArray(state && state.factions) ? state.factions : null, contours: Array.isArray(state && state.contours) ? state.contours : [] };
+      for (const p of powers) { const c = ST.powers && ST.powers[p.id]; if (c && /^#[0-9a-f]{3,8}$/i.test(c)) p.colour = c; }
+      if (Array.isArray(state && state.factions)) applyFactionList(state.factions);
+      CONTOURS = Array.isArray(state && state.contours) ? state.contours.slice() : [];
+      applyAll(); applyPowers(); drawNotes(); drawTerritories(); applySharedTrip(state && state.trip); applyTitle(state && state.title);
+    }
+
+    // ---- faccoes: lista editavel + contornos
+    function serializeFactions() { return powers.map((p) => ({ id: p.id, n: p.n, colour: p.colour, custom: !!p.custom, removed: !!p.removed })); }
+    function syncFactions() { ST.factions = serializeFactions(); if (SESSION) emit({ t: "factions", list: ST.factions }); else save(); }
+    function applyFactionList(list) {
+      if (!Array.isArray(list)) return;
+      const oldNames = new Map(powers.map((p) => [p.id, p.n]));
+      const byId = new Map(list.map((f) => [f.id, f]));
+      powers.forEach((p) => {
+        const f = byId.get(p.id);
+        if (f) { if (f.n) p.n = String(f.n).slice(0, 120); if (f.colour && /^#[0-9a-f]{3,8}$/i.test(f.colour)) p.colour = f.colour; p.removed = !!f.removed; p.custom = !!f.custom; }
+        else p.removed = true;
+      });
+      for (const f of list) {
+        if (!f || !f.id || powers.find((p) => p.id === f.id)) continue;
+        const n = String(f.n || "Facção").slice(0, 120);
+        const c = /^#[0-9a-f]{3,8}$/i.test(f.colour || "") ? f.colour : "#8899aa";
+        powers.push({ id: String(f.id).slice(0, 120), n, colour: c, custom: true, removed: !!f.removed, _orig: c, _origN: n, rings: [], marks: [], seat: null, sectors: [] });
+      }
+      for (const p of powers) {
+        const old = oldNames.get(p.id);
+        if (old && (old !== p.n || p.removed)) { for (const v of Object.values(ST.sectors)) { if (v.o === old) v.o = p.removed ? "" : p.n; } }
+      }
+    }
+    function rebuildOwnerSelects() {
+      document.querySelectorAll("#gb-win-war .bo").forEach((s) => { s.innerHTML = ownerOpts(brush.o); });
+      const so = document.querySelector("#gb-panel-body .gb-war .o");
+      if (so) {
+        if (GB.sel && GB.sel.kind === "sector") { const sec = D.sectors[GB.sel.i]; const cur = sec ? ST.sectors[sec.n] : null; so.innerHTML = ownerOpts(cur ? cur.o : ""); }
+        else so.innerHTML = ownerOpts(so.value);
+      }
+    }
+    function rebuildPowersLegend() {
+      const box = document.getElementById("gb-layers"); if (!box) return;
+      const h = [...box.querySelectorAll("h3")].find((x) => /poderes|powers/i.test(x.textContent)); if (!h) return;
+      let n = h.nextElementSibling;
+      while (n && n.tagName !== "H3") { const next = n.nextElementSibling; if (n.classList.contains("gb-key") || n.tagName === "P") n.remove(); n = next; }
+      const frag = document.createDocumentFragment();
+      powers.filter((p) => !p.removed).forEach((p) => { const d = document.createElement("div"); d.className = "gb-key"; d.innerHTML = `<i style="background:${p.colour}"></i>${esc(p.n)}`; frag.appendChild(d); });
+      const note = document.createElement("p"); note.className = "dim"; note.textContent = "DERIVADO das placas de era do Atlas e do apêndice; as placas decidem."; frag.appendChild(note);
+      h.after(frag);
+    }
 
     // ---- cor dos poderes (preenchimento, rotulos, marcas e legenda)
     function applyPowers() {
-      powers.forEach((p) => { if (!p._orig) p._orig = p.colour; p.colour = ST.powers[p.id] || p._orig; });
-      const upd = (src, fn) => { const s = map.getSource(src); if (!s) return; const d = JSON.parse(JSON.stringify(s.serialize().data)); d.features.forEach(fn); s.setData(d); };
-      upd("powers", (f) => { const p = powers[f.properties.i]; if (p) f.properties.c = p.colour; });
-      upd("powerLabels", (f) => { const p = powers[f.properties.i]; if (p) f.properties.c = p.colour; });
-      upd("marks", (f) => { const p = powerByName(f.properties.pw); if (p) f.properties.c = p.colour; });
-      document.querySelectorAll("#gb-layers .gb-key").forEach((k) => { const p = powers.find((q) => k.textContent.trim() === q.n); if (p && k.querySelector("i")) k.querySelector("i").style.background = p.colour; });
-      renderFactions();
+      const upd = (src, keep, set) => { const s = map.getSource(src); if (!s) return; const d = JSON.parse(JSON.stringify(s.serialize().data)); if (Array.isArray(d.features)) d.features = d.features.filter(keep).map(set); s.setData(d); };
+      const pAt = (i) => powers[i];
+      const byOrig = (name) => powers.find((p) => p._origN === name || p.n === name);
+      upd("powers", (f) => { const p = pAt(f.properties.i); return !!p && !p.removed; }, (f) => { f.properties.c = pAt(f.properties.i).colour; return f; });
+      upd("powerLabels", (f) => { const p = pAt(f.properties.i); return !!p && !p.removed; }, (f) => { const p = pAt(f.properties.i); f.properties.c = p.colour; f.properties.n = p.n.toUpperCase(); return f; });
+      upd("marks", (f) => { const p = byOrig(f.properties.pw); return !!p && !p.removed; }, (f) => { const p = byOrig(f.properties.pw); if (p) f.properties.c = p.colour; return f; });
+      upd("seats", (f) => { const p = byOrig(f.properties.pw); return !!p && !p.removed; }, (f) => f);
+      rebuildPowersLegend(); renderFactions(); rebuildOwnerSelects(); drawTerritories();
     }
 
     // ---- acoes do jogo: aplicam localmente e, em sessao, enviam ao servidor
     const emit = (op) => { if (net.ws && net.ws.readyState === 1) { try { net.ws.send(JSON.stringify(op)); } catch (e) { /* */ } } };
     const setSector = (name, c, o) => { applySector(name, c, o); if (SESSION) emit({ t: "paint", sector: name, c: c || null, o: o || "" }); else save(); };
-    const setPower = (id, c) => { if (c) ST.powers[id] = c; else delete ST.powers[id]; applyPowers(); if (SESSION) emit({ t: "power", id, c: c || null }); else save(); };
+    const setPower = (id, c) => { const p = powers.find((q) => q.id === id); if (!p) return; p.colour = c || p._orig || p.colour; if (c) ST.powers[id] = p.colour; else delete ST.powers[id]; applyPowers(); syncFactions(); };
     const setNote = (world, text, by) => {
       const t = String(text == null ? "" : text).slice(0, 2000).trim(), who = String(by || "Jogador").slice(0, 120) || "Jogador";
       if (t) ST.notes[world] = { text: t, by: who, at: Date.now() }; else delete ST.notes[world];
       drawNotes();
       if (SESSION) emit({ t: "note", world, text: t, by: who }); else save();
     };
-    const clearWar = () => { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST.powers = {}; applyPowers(); drawNotes(); if (SESSION) emit({ t: "clear" }); else save(); };
-    const replaceWar = (state) => { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST = { sectors: (state && state.sectors) || {}, powers: (state && state.powers) || {}, notes: (state && state.notes) || {} }; applyAll(); applyPowers(); drawNotes(); if (SESSION) emit({ t: "replace", state: ST }); else save(); };
+    const clearWar = () => { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST.powers = {}; powers.forEach((p) => { if (!p.custom) p.colour = p._orig; }); applyPowers(); drawNotes(); if (SESSION) { emit({ t: "clear" }); syncFactions(); } else save(); };
+    const replaceWar = (state) => {
+      Object.keys(ST.sectors).forEach((n) => applySector(n, null));
+      ST = { sectors: (state && state.sectors) || {}, powers: (state && state.powers) || {}, notes: (state && state.notes) || {}, factions: Array.isArray(state && state.factions) ? state.factions : null, contours: Array.isArray(state && state.contours) ? state.contours : [] };
+      for (const p of powers) { const c = ST.powers && ST.powers[p.id]; if (c && /^#[0-9a-f]{3,8}$/i.test(c)) p.colour = c; }
+      if (Array.isArray(state && state.factions)) applyFactionList(state.factions);
+      CONTOURS = Array.isArray(state && state.contours) ? state.contours.slice() : [];
+      applyAll(); applyPowers(); drawNotes(); drawTerritories();
+      if (SESSION) emit({ t: "replace", state: { ...ST, factions: serializeFactions(), contours: CONTOURS } }); else save();
+    };
     function applyOp(op) {
       if (!op) return;
       if (op.t === "paint") applySector(op.sector, op.c, op.o);
-      else if (op.t === "power") { if (op.c) ST.powers[op.id] = op.c; else delete ST.powers[op.id]; applyPowers(); }
+      else if (op.t === "power") { const p = powers.find((q) => q.id === op.id); if (p) p.colour = op.c || p._orig || p.colour; if (op.c) ST.powers[op.id] = op.c; else delete ST.powers[op.id]; applyPowers(); }
       else if (op.t === "note") {
         const t = String(op.text == null ? "" : op.text).slice(0, 2000).trim();
         if (t) ST.notes[op.world] = { text: t, by: op.by || "Jogador", at: Number(op.at) || Date.now() }; else delete ST.notes[op.world];
@@ -243,7 +345,10 @@
       }
       else if (op.t === "trip") applySharedTrip(op);
       else if (op.t === "title") applyTitle(op.title || op.sub ? { t: op.title, s: op.sub } : null);
-      else if (op.t === "clear") { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST.powers = {}; applyPowers(); }
+      else if (op.t === "clear") { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST.powers = {}; powers.forEach((p) => { if (!p.custom) p.colour = p._orig; }); applyPowers(); }
+      else if (op.t === "factions") { applyFactionList(op.list); applyPowers(); }
+      else if (op.t === "contourAdd") { if (op.contour && !CONTOURS.find((c) => c.id === op.contour.id)) CONTOURS.push(op.contour); ST.contours = CONTOURS; drawTerritories(); renderFactions(); }
+      else if (op.t === "contourDel") { CONTOURS = CONTOURS.filter((c) => c.id !== op.id); ST.contours = CONTOURS; drawTerritories(); renderFactions(); }
       else if (op.t === "replace") applyFull(op.state);
     }
 
@@ -346,7 +451,7 @@
     }
 
     // ---- painel de um setor: dono e cor
-    const ownerOpts = (sel) => `<option value="">(sem dono / cor livre)</option>` + powers.map((p) => `<option value="${esc(p.n)}"${sel === p.n ? " selected" : ""}>${esc(p.n)}</option>`).join("");
+    const ownerOpts = (sel) => `<option value="">(sem dono / cor livre)</option>` + powers.filter((p) => !p.removed).map((p) => `<option value="${esc(p.n)}"${sel === p.n ? " selected" : ""}>${esc(p.n)}</option>`).join("");
     function injectSector() {
       const body = document.getElementById("gb-panel-body"); if (!body || !GB.sel || GB.sel.kind !== "sector" || body.querySelector(".gb-war")) return;
       const s = D.sectors[GB.sel.i], cur = ST.sectors[s.n] || {}, div = document.createElement("div"); div.className = "gb-war";
@@ -413,16 +518,118 @@
       const btn = document.getElementById("gb-layers-btn"); if (btn && btn.parentNode) btn.parentNode.insertBefore(box, btn.nextSibling); else document.body.appendChild(box);
       syncWinBtns();
     }
+    // ---- faccoes: CRUD + desenho livre de contornos
+    let drawFaction = null, drawing = false, drawPts = [], drawLast = null;
+    function renameFaction(p, name) {
+      const n = String(name || "").trim().slice(0, 120) || p.n;
+      if (n === p.n) return;
+      const old = p.n; p.n = n; p._origN = p._origN || old;
+      if (brush.o === old) brush.o = n;
+      for (const v of Object.values(ST.sectors)) if (v.o === old) v.o = n;
+      applyPowers(); syncFactions();
+    }
+    function removeFaction(p) {
+      if (!confirm("Remover a facção " + p.n + "? O território dela some do mapa.")) return;
+      p.removed = true;
+      if (brush.o === p.n) brush.o = "";
+      for (const v of Object.values(ST.sectors)) if (v.o === p.n) v.o = "";
+      if (drawFaction === p.id) stopDraw();
+      applyPowers(); syncFactions();
+    }
+    function addFaction() {
+      const n = String(prompt("Nome da nova facção:") || "").trim();
+      if (!n) return;
+      const id = "f-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 5);
+      const palette = ["#e11d48", "#2563eb", "#16a34a", "#9333ea", "#f59e0b", "#0d9488", "#db2777", "#65a30d"];
+      const c = palette[Math.floor(Math.random() * palette.length)];
+      powers.push({ id, n: n.slice(0, 120), colour: c, custom: true, removed: false, _orig: c, _origN: n.slice(0, 120), rings: [], marks: [], seat: null, sectors: [] });
+      applyPowers(); syncFactions();
+    }
+    function removeContour(id) {
+      if (!confirm("Remover este território?")) return;
+      CONTOURS = CONTOURS.filter((c) => c.id !== id); ST.contours = CONTOURS; drawTerritories();
+      if (SESSION) emit({ t: "contourDel", id }); else save();
+      renderFactions();
+    }
+    function showDrawHint(fid) {
+      hideDrawHint();
+      const p = powers.find((x) => x.id === fid);
+      const d = document.createElement("div"); d.id = "gb-draw-hint";
+      d.innerHTML = `<span>Desenhando território de <b>${esc(p ? p.n : "?")}</b> — arraste no mapa; solte para fechar.</span><button type="button">Cancelar</button>`;
+      d.querySelector("button").onclick = () => stopDraw();
+      document.body.appendChild(d);
+    }
+    function hideDrawHint() { const d = document.getElementById("gb-draw-hint"); if (d) d.remove(); }
+    function startDraw(fid) {
+      if (drawFaction === fid) return stopDraw();
+      if (brush.on) { brush.on = false; const cb = document.querySelector("#gb-win-war .brush"); if (cb) cb.checked = false; }
+      drawFaction = fid; drawing = false; drawPts = []; drawLast = null;
+      try { map.dragPan.disable(); } catch (e) { /* */ }
+      map.getCanvas().style.cursor = "crosshair";
+      showDrawHint(fid); renderFactions();
+    }
+    function stopDraw() {
+      drawFaction = null; drawing = false; drawPts = []; drawLast = null;
+      try { map.dragPan.enable(); } catch (e) { /* */ }
+      map.getCanvas().style.cursor = "";
+      const s = map.getSource("warterr-draft"); if (s) s.setData(TERR_EMPTY);
+      hideDrawHint(); renderFactions();
+    }
+    function simplifyRing(flat) {
+      const pts = []; for (let i = 0; i + 1 < flat.length; i += 2) pts.push([flat[i], flat[i + 1]]);
+      if (pts.length < 3) return flat.slice();
+      const d2 = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy; if (!L) return (p[0] - a[0]) ** 2 + (p[1] - a[1]) ** 2; let t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L; t = Math.max(0, Math.min(1, t)); const x = a[0] + t * dx, y = a[1] + t * dy; return (p[0] - x) ** 2 + (p[1] - y) ** 2; };
+      const rdp = (arr, eps) => { if (arr.length < 3) return arr; const a = arr[0], b = arr[arr.length - 1]; let k = -1, mx = 0; for (let i = 1; i < arr.length - 1; i++) { const d = d2(arr[i], a, b); if (d > mx) { mx = d; k = i; } } if (mx > eps * eps) { const l = rdp(arr.slice(0, k + 1), eps), r = rdp(arr.slice(k), eps); return l.slice(0, -1).concat(r); } return [a, b]; };
+      const out = rdp(pts, 0.015);
+      const flatOut = []; for (const [x, y] of out) flatOut.push(Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000);
+      return flatOut;
+    }
+    function finishDraw() {
+      const fid = drawFaction;
+      if (!fid || drawPts.length < 6) { stopDraw(); return; }
+      const ring = simplifyRing(drawPts.slice());
+      if (ring.length < 6) { stopDraw(); return; }
+      const c = { id: "ct-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6), factionId: fid, ring };
+      CONTOURS.push(c); ST.contours = CONTOURS; drawTerritories();
+      if (SESSION) emit({ t: "contourAdd", contour: c }); else save();
+      stopDraw();
+    }
+    map.on("mousedown", (e) => {
+      if (!drawFaction) return;
+      drawing = true; drawPts = [];
+      const g = GB.fromLL([e.lngLat.lng, e.lngLat.lat]);
+      drawPts.push(g[0], g[1]); drawLast = e.point;
+    });
+    map.on("mousemove", (e) => {
+      if (!drawFaction || !drawing) return;
+      if (drawLast && Math.hypot(e.point.x - drawLast.x, e.point.y - drawLast.y) < 5) return;
+      const g = GB.fromLL([e.lngLat.lng, e.lngLat.lat]);
+      drawPts.push(g[0], g[1]); drawLast = e.point;
+      const s = map.getSource("warterr-draft"); if (!s) return;
+      const coords = [];
+      for (let i = 0; i + 1 < drawPts.length; i += 2) coords.push(GB.toLL(drawPts[i], drawPts[i + 1]));
+      if (coords.length > 1) { coords.push(coords[0]); s.setData({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } }] }); }
+    });
+    map.on("mouseup", () => { if (!drawFaction || !drawing) return; drawing = false; finishDraw(); });
+    window.addEventListener("mouseup", () => { if (drawFaction && drawing) { drawing = false; finishDraw(); } });
+
     function renderFactions() {
       const body = document.getElementById("gb-win-factions"); if (!body) return;
-      const pw = body.querySelector(".pw"); if (!pw) return;
-      pw.innerHTML = "";
-      powers.forEach((p) => {
-        const r = document.createElement("div"); r.className = "row";
-        r.innerHTML = `<input type="color" value="${p.colour}"><span>${esc(p.n)}</span><button title="Voltar à cor original">↺</button>`;
-        const inp = r.querySelector("input"); inp.onchange = () => setPower(p.id, inp.value);
-        r.querySelector("button").onclick = () => { setPower(p.id, null); inp.value = p._orig || p.colour; };
-        pw.appendChild(r);
+      const list = body.querySelector(".fx-list"); if (!list) return;
+      list.innerHTML = "";
+      powers.filter((p) => !p.removed).forEach((p) => {
+        const cts = CONTOURS.filter((c) => c.factionId === p.id);
+        const row = document.createElement("div"); row.className = "fx-row";
+        row.innerHTML = `<div class="fx-top"><input type="color" class="fx-c" value="${p.colour}"><input type="text" class="fx-n" maxlength="120" value="${esc(p.n)}">${p.custom ? "" : `<button class="fx-reset" title="Voltar à cor original">↺</button>`}<button class="fx-del" title="Remover facção">✕</button></div>` +
+          `<div class="fx-meta"><span>${cts.length} território(s)</span><button class="fx-draw" data-f="${esc(p.id)}">${drawFaction === p.id ? "Parar" : "Desenhar"}</button>${p.custom ? `<span>nova</span>` : ""}</div>` +
+          cts.map((c, i) => `<div class="fx-ct"><span>Território ${i + 1}</span><button class="fx-ctdel" data-c="${esc(c.id)}">remover</button></div>`).join("");
+        const ci = row.querySelector(".fx-c"); ci.onchange = () => setPower(p.id, ci.value);
+        const ni = row.querySelector(".fx-n"); ni.onchange = () => renameFaction(p, ni.value);
+        const rb = row.querySelector(".fx-reset"); if (rb) rb.onclick = () => setPower(p.id, null);
+        row.querySelector(".fx-del").onclick = () => removeFaction(p);
+        row.querySelector(".fx-draw").onclick = () => { if (drawFaction === p.id) stopDraw(); else startDraw(p.id); };
+        row.querySelectorAll(".fx-ctdel").forEach((b) => { b.onclick = () => removeContour(b.dataset.c); });
+        list.appendChild(row);
       });
     }
     function buildWarUI() {
@@ -475,7 +682,7 @@
           <div class="row"><select class="bo">${ownerOpts("")}</select><input type="color" class="bc" value="${brush.c}"></div>
           <button class="ex">Exportar</button><button class="im">Importar</button><button class="rs">Limpar guerra</button>
           <p class="dim">Sem sessão, salvo neste navegador. Em sessão, todos veem as mudanças.</p>`;
-        wBody.querySelector(".show").onchange = (e) => map.setLayoutProperty("war-fill", "visibility", e.target.checked ? "visible" : "none");
+        wBody.querySelector(".show").onchange = (e) => { const v = e.target.checked ? "visible" : "none"; ["war-fill", "warterr-fill", "warterr-line"].forEach((id) => { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", v); }); };
         wBody.querySelector(".brush").onchange = (e) => { brush.on = e.target.checked; map.getCanvas().style.cursor = brush.on ? "crosshair" : ""; };
         const bo = wBody.querySelector(".bo"), bc = wBody.querySelector(".bc");
         bo.onchange = () => { brush.o = bo.value; const p = powerByName(bo.value); if (p) bc.value = p.colour; brush.c = bc.value; };
@@ -484,14 +691,15 @@
         const setHeavy = (v) => HEAVY.forEach((k) => { const c = document.querySelector(`#gb-layers input[data-k="${k}"]`); if (c) { c.checked = v; c.dispatchEvent(new Event("change")); } });
         wBody.querySelector(".lm").onclick = () => setHeavy(false);
         wBody.querySelector(".nm").onclick = () => setHeavy(true);
-        wBody.querySelector(".ex").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, era, ...ST }, null, 1)], { type: "application/json" })); a.download = "guerra-galaxia.json"; a.click(); URL.revokeObjectURL(a.href); };
-        wBody.querySelector(".im").onclick = () => { const f = document.createElement("input"); f.type = "file"; f.accept = ".json,application/json"; f.onchange = () => f.files[0].text().then((t) => { const j = JSON.parse(t); replaceWar({ sectors: j.sectors || {}, powers: j.powers || {}, notes: j.notes || {} }); renderFactions(); }).catch(() => alert("Arquivo inválido.")); f.click(); };
+        wBody.querySelector(".ex").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, era, ...ST, factions: serializeFactions(), contours: CONTOURS }, null, 1)], { type: "application/json" })); a.download = "guerra-galaxia.json"; a.click(); URL.revokeObjectURL(a.href); };
+        wBody.querySelector(".im").onclick = () => { const f = document.createElement("input"); f.type = "file"; f.accept = ".json,application/json"; f.onchange = () => f.files[0].text().then((t) => { const j = JSON.parse(t); replaceWar({ sectors: j.sectors || {}, powers: j.powers || {}, notes: j.notes || {}, factions: Array.isArray(j.factions) ? j.factions : null, contours: Array.isArray(j.contours) ? j.contours : [] }); renderFactions(); }).catch(() => alert("Arquivo inválido.")); f.click(); };
         wBody.querySelector(".rs").onclick = () => { if (!confirm("Remover todas as cores de guerra e restaurar as cores dos poderes?")) return; clearWar(); renderFactions(); };
         wBody.dataset.ready = "1";
       }
       const fBody = makeWin("factions", "Facções");
       if (!fBody.dataset.ready) {
-        fBody.innerHTML = `<h3>Cores dos poderes</h3><div class="pw"></div><p class="dim">Adicionar, remover e desenhar contornos: próxima etapa.</p>`;
+        fBody.innerHTML = `<div class="fx-list"></div><div class="row"><button class="fx-add">Adicionar facção</button></div><p class="dim">Para territórios fora dos setores, clique em <b>Desenhar</b> e arraste no mapa. Solte para fechar.</p>`;
+        fBody.querySelector(".fx-add").onclick = () => addFaction();
         fBody.dataset.ready = "1";
       }
       const tiBody = makeWin("title", "Título");
@@ -508,12 +716,14 @@
     }
     map.on("click", (e) => { if (!brush.on) return; const f = map.queryRenderedFeatures(e.point, { layers: ["sector-fill"] })[0]; if (!f) return; setSector(D.sectors[f.properties.i].n, brush.c, brush.o); });
 
-    buildWarUI(); applyAll(); applyPowers(); drawNotes();
+    if (Array.isArray(ST.factions)) applyFactionList(ST.factions);
+    CONTOURS = Array.isArray(ST.contours) ? ST.contours.slice() : [];
+    buildWarUI(); applyAll(); applyPowers(); drawNotes(); drawTerritories();
     if (location.hostname.endsWith("github.io") && !window.GBWAR_SERVER && !qs.get("server")) status("Sessões: use a versão no Render ou ?server=URL.");
     const joinCode = qs.get("sala") || qs.get("room");
     if (joinCode) connectRoom(joinCode, net.name || "Jogador");
     else if (autoRoom) { const last = readLastRoom(); if (last && last.era === era) connectRoom(last.code, last.name || net.name || "Jogador", true); }
-    window.GBWAR = { state: () => ST, setSector, setNote, applyPowers, session: () => net, leave: leaveRoom, checkDurable, trip: { plan: planTrip, state: () => tripState, clear: clearTripPath } };
+    window.GBWAR = { state: () => ST, setSector, setNote, applyPowers, addFaction, removeFaction, renameFaction, startDraw, stopDraw, finishDraw, drawTerritories, contours: () => CONTOURS, factions: () => powers, session: () => net, leave: leaveRoom, checkDurable, trip: { plan: planTrip, state: () => tripState, clear: clearTripPath } };
   }
   start();
 })();
