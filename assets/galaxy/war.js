@@ -58,6 +58,9 @@
     const powerByName = (n) => powers.find((p) => !p.removed && p.n === n);
     const worldByName = new Map((D.worlds || []).map((w) => [w[0], w]));
     const era = D.era.id;
+    // "Mostrar cores de domínio" (janela Domínios): junto com "Os poderes" (janela Camadas, seção Era) decide se a
+    // pintura de guerra e os territórios desenhados aparecem. As duas caixas são ligadas por applyWarVis().
+    let showDomains = true;
 
     // ---- a sessao: servidor, socket e estado
     const qs = new URLSearchParams(location.search);
@@ -505,6 +508,26 @@
       set("warterr-fill", terr); set("warterr-line", terr);
       for (const n of Object.keys(ST.sectors)) applySectorVis(n);
       drawIcons(); updateLegendState();
+    }
+    // ---- liga "Os poderes" (Camadas, seção Era) à pintura de guerra e aos territórios desenhados.
+    // É a chave-mestra dos poderes: sem ela, some também a pintura dos setores e os contornos desenhados,
+    // para a seção "Os poderes" da Camadas e a lista de facções não ficarem soltas uma da outra.
+    function eraPowersOn() {
+      const cb = document.querySelector('#gb-layers input[data-k="era"]');
+      if (cb) return cb.checked;
+      return !(window.GB && window.GB.ON && window.GB.ON.era === false);
+    }
+    function applyWarVis() {
+      const v = showDomains && eraPowersOn() ? "visible" : "none";
+      for (const id of ["war-fill", "warterr-fill", "warterr-line"]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", v);
+      markPowersOff();
+    }
+    // avisa, na própria lista, quando a chave-mestra está desligada (para o jogador saber por que sumiu)
+    function markPowersOff() {
+      const w = document.getElementById("gb-war-powers"); if (!w) return;
+      const off = !eraPowersOn();
+      w.style.opacity = off ? ".5" : "";
+      w.title = off ? 'Desligado: marque "Os poderes" em Era (Camadas) para ver e editar os domínios.' : "";
     }
 
     // ---- cor dos poderes (preenchimento, rotulos, marcas e legenda)
@@ -964,7 +987,7 @@
           <div class="ic-list"></div>
           <button class="ex">Exportar</button><button class="im">Importar</button><button class="rs">Limpar domínios</button>
           <p class="dim">Sem sessão, salvo neste navegador. Em sessão, todos veem as mudanças.</p>`;
-        wBody.querySelector(".show").onchange = (e) => { const v = e.target.checked ? "visible" : "none"; ["war-fill", "warterr-fill", "warterr-line"].forEach((id) => { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", v); }); };
+        wBody.querySelector(".show").onchange = (e) => { showDomains = e.target.checked; applyWarVis(); };
         wBody.querySelector(".brush").onchange = (e) => { brush.on = e.target.checked; if (brush.on) setIconMode(null); map.getCanvas().style.cursor = brush.on ? "crosshair" : ""; };
         const bo = wBody.querySelector(".bo"), bc = wBody.querySelector(".bc");
         bo.onchange = () => { brush.o = bo.value; const p = powerByName(bo.value); if (p) bc.value = p.colour; brush.c = bc.value; };
@@ -1013,6 +1036,10 @@
     if (Array.isArray(ST.factions)) applyFactionList(ST.factions);
     CONTOURS = Array.isArray(ST.contours) ? ST.contours.slice() : [];
     buildWarUI(); applyAll(); applyPowers(); drawNotes(); drawTerritories(); drawIcons(); renderIcons();
+    // a chave-mestra "Os poderes" (Camadas, seção Era) também manda na pintura e nos territórios desenhados
+    const eraCb = document.querySelector('#gb-layers input[data-k="era"]');
+    if (eraCb) eraCb.addEventListener("change", applyWarVis);
+    applyWarVis();
     if (location.hostname.endsWith("github.io") && !window.GBWAR_SERVER && !qs.get("server")) status("Sessões: use a versão no Render ou ?server=URL.");
     const joinCode = qs.get("sala") || qs.get("room");
     if (joinCode) connectRoom(joinCode, net.name || "Jogador");
