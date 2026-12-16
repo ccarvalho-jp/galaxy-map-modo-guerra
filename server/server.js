@@ -69,7 +69,7 @@ server.on("upgrade", (req, socket, head) => {
   wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req));
 });
 
-const pickState = (room) => ({ sectors: room.sectors || {}, powers: room.powers || {}, notes: room.notes || {}, trip: room.trip || null, title: room.title || null, factions: room.factions || null, contours: room.contours || [] });
+const pickState = (room) => ({ sectors: room.sectors || {}, powers: room.powers || {}, notes: room.notes || {}, trip: room.trip || null, title: room.title || null, factions: room.factions || null, contours: room.contours || [], icons: room.icons || [] });
 const namesOf = (live) => [...new Set([...live.sockets].map((s) => s.meta && s.meta.name).filter(Boolean))];
 
 function broadcast(live, msg, except) {
@@ -104,7 +104,20 @@ function sanitizeContours(list) {
     if (!c || !c.id || !c.factionId) continue;
     const ring = Array.isArray(c.ring) ? c.ring.filter((n) => Number.isFinite(n)).slice(0, 4000) : [];
     if (ring.length < 6 || ring.length % 2) continue;
-    out.push({ id: clean(c.id, 80), factionId: clean(c.factionId, 120), ring });
+    out.push({ id: clean(c.id, 80), factionId: clean(c.factionId, 120), ring, name: clean(c.name, 120) });
+  }
+  return out;
+}
+function sanitizeIcons(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const it of list.slice(0, 500)) {
+    if (!it || !it.id) continue;
+    const k = it.k === "power" ? "power" : (it.k === "conflict" ? "conflict" : null);
+    if (!k) continue;
+    const x = Number(it.x), y = Number(it.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    out.push({ id: clean(it.id, 80), k, x, y });
   }
   return out;
 }
@@ -120,7 +133,7 @@ wss.on("connection", async (ws, req) => {
   if (!live) {
     const stored = await store.get(code);
     if (!stored) { ws.send(JSON.stringify({ t: "error", m: "Sala nao encontrada." })); ws.close(); return; }
-    stored.sectors = stored.sectors || {}; stored.powers = stored.powers || {}; stored.notes = stored.notes || {}; stored.trip = stored.trip || null; stored.title = stored.title || null; stored.factions = stored.factions || null; stored.contours = stored.contours || [];
+    stored.sectors = stored.sectors || {}; stored.powers = stored.powers || {}; stored.notes = stored.notes || {}; stored.trip = stored.trip || null; stored.title = stored.title || null; stored.factions = stored.factions || null; stored.contours = stored.contours || []; stored.icons = stored.icons || [];
     live = { code, room: stored, sockets: new Set(), timer: null };
     rooms.set(code, live);
   }
@@ -216,6 +229,23 @@ wss.on("connection", async (ws, req) => {
         broadcast(live, { t: "op", op: { t: "contourDel", id }, rev: r.rev }, ws);
         persistSoon(live);
       }
+    } else if (m.t === "iconAdd") {
+      const it = sanitizeIcons([m.icon])[0];
+      if (it) {
+        r.icons = r.icons || [];
+        if (r.icons.length < 500 && !r.icons.find((x) => x.id === it.id)) {
+          r.icons.push(it); r.rev++;
+          broadcast(live, { t: "op", op: { t: "iconAdd", icon: it }, rev: r.rev }, ws);
+          persistSoon(live);
+        }
+      }
+    } else if (m.t === "iconDel") {
+      const id = clean(m.id, 80);
+      if (id) {
+        r.icons = (r.icons || []).filter((x) => x.id !== id); r.rev++;
+        broadcast(live, { t: "op", op: { t: "iconDel", id }, rev: r.rev }, ws);
+        persistSoon(live);
+      }
     } else if (m.t === "clear") {
       r.sectors = {}; r.powers = {}; r.rev++;   // as notas e a viagem NAO sao apagadas no clear
       broadcast(live, { t: "state", state: pickState(r), rev: r.rev });
@@ -234,7 +264,8 @@ wss.on("connection", async (ws, req) => {
       }
       const facts = Array.isArray(s.factions) ? sanitizeFactions(s.factions) : (r.factions || null);
       const cts = Array.isArray(s.contours) ? sanitizeContours(s.contours) : (r.contours || []);
-      r.sectors = sectors; r.powers = powers; r.notes = notes; r.factions = facts; r.contours = cts; r.rev++;
+      const ics = Array.isArray(s.icons) ? sanitizeIcons(s.icons) : (r.icons || []);
+      r.sectors = sectors; r.powers = powers; r.notes = notes; r.factions = facts; r.contours = cts; r.icons = ics; r.rev++;
       broadcast(live, { t: "state", state: pickState(r), rev: r.rev });
       persistSoon(live);
     }
