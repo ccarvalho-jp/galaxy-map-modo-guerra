@@ -83,7 +83,7 @@
   const HALO = "#03050c";
   const style = { version: 8, sources: {
       art: { type: "raster", tiles: ["gbart://{z}/{x}/{y}"], tileSize: 256, minzoom: 0, maxzoom: D.art.max_zoom },
-      regions: { type: "geojson", data: fc(regionF) }, regionLines: { type: "geojson", data: fc(regionLineF) }, regionLabels: { type: "geojson", data: fc(regionLabF) },
+      regions: { type: "geojson", data: fc(regionF), promoteId: "i" }, regionLines: { type: "geojson", data: fc(regionLineF) }, regionLabels: { type: "geojson", data: fc(regionLabF) },
       sectors: { type: "geojson", data: fc(sectorF), promoteId: "i" }, sectorLabels: { type: "geojson", data: fc(sectorLabF) }, ghosts: { type: "geojson", data: fc(ghostF) },
       worlds: { type: "geojson", data: fc(worldF), promoteId: "i" }, routes: { type: "geojson", data: fc(routeF), promoteId: "i" },
       grid: { type: "geojson", data: fc(gridF) }, gridLabels: { type: "geojson", data: fc(gridLabF) },

@@ -36,7 +36,7 @@
   function start() {
     const GB = window.GB, map = GB && GB.map, D = window.GBASE;
     if (!map || !D || !D.era || !document.querySelector("#gb-layers h3") || !map.isStyleLoaded()) return setTimeout(start, 300);
-    const powers = D.era.powers, idx = new Map(D.sectors.map((s, i) => [s.n, i]));
+    const powers = D.era.powers, idx = new Map(D.sectors.map((s, i) => [s.n, i])), regionIdx = new Map(D.regions.map((g, i) => [g.n, i]));
     powers.forEach((p) => { p._orig = p.colour; p._origN = p.n; p.custom = false; p.removed = false; });
     for (const p of powers) { const c = ST.powers && ST.powers[p.id]; if (c && /^#[0-9a-f]{3,8}$/i.test(c)) p.colour = c; }
     const POWER_PT = {
@@ -178,6 +178,11 @@
     if (!map.getLayer("war-fill")) map.addLayer({ id: "war-fill", type: "fill", source: "sectors", paint: {
       "fill-color": ["to-color", ["coalesce", ["feature-state", "wc"], "#000000"]],
       "fill-opacity": ["case", ["==", ["typeof", ["feature-state", "wc"]], "string"], 0.5, 0] } }, "sector-line");
+    // ---- camada de guerra das REGIOES: pinta a FAIXA inteira onde nao ha setor (Espaco Hutt, Wild Space, vazios).
+    // Fica logo abaixo de war-fill, entao um setor pintado aparece sempre por cima do fundo da regiao; o "hover" so acende no pincel.
+    if (!map.getLayer("war-region-fill")) map.addLayer({ id: "war-region-fill", type: "fill", source: "regions", paint: {
+      "fill-color": ["to-color", ["coalesce", ["feature-state", "wc"], "#000000"]],
+      "fill-opacity": ["case", ["==", ["typeof", ["feature-state", "wc"]], "string"], 0.5, ["boolean", ["feature-state", "hover"], false], 0.07, 0] } }, map.getLayer("war-fill") ? "war-fill" : "sector-line");
 
     // ---- marcador: anel dourado nos mundos que tem nota
     if (!map.getSource("warnotes")) map.addSource("warnotes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -372,14 +377,16 @@
     }
 
     const sectorFaction = (name) => { const v = ST.sectors[name]; if (!v) return null; if (v.o) { const p = powerByName(v.o); if (p) return p; } return inferOwner(v.c); };
+    // uma area pintavel e um SETOR ou, onde nao ha setor (ex.: todo o Espaco Hutt), a propria FAIXA da REGIAO
+    const areaRef = (name) => (idx.has(name) ? { src: "sectors", i: idx.get(name) } : (regionIdx.has(name) ? { src: "regions", i: regionIdx.get(name) } : null));
     const applySectorVis = (name) => {
-      const i = idx.get(name); if (i == null) return;
-      const v = ST.sectors[name]; if (!v) { map.removeFeatureState({ source: "sectors", id: i }, "wc"); return; }
+      const a = areaRef(name); if (!a) return;
+      const v = ST.sectors[name]; if (!v) { map.removeFeatureState({ source: a.src, id: a.i }, "wc"); return; }
       const f = sectorFaction(name);
-      if ((f && VIEW.hidF[f.id]) || VIEW.hidSec[name]) map.removeFeatureState({ source: "sectors", id: i }, "wc");
-      else map.setFeatureState({ source: "sectors", id: i }, { wc: v.c });
+      if ((f && VIEW.hidF[f.id]) || VIEW.hidSec[name]) map.removeFeatureState({ source: a.src, id: a.i }, "wc");
+      else map.setFeatureState({ source: a.src, id: a.i }, { wc: v.c });
     };
-    const applySector = (name, c, o) => { const i = idx.get(name); if (i == null) return; if (c) ST.sectors[name] = { c, o: o || "" }; else delete ST.sectors[name]; applySectorVis(name); };
+    const applySector = (name, c, o) => { if (!areaRef(name)) return; if (c) ST.sectors[name] = { c, o: o || "" }; else delete ST.sectors[name]; applySectorVis(name); };
     const applyAll = () => { for (const n of Object.keys(ST.sectors)) applySectorVis(n); };
     function applyFull(state) {
       Object.keys(ST.sectors).forEach((n) => applySector(n, null));
@@ -437,7 +444,12 @@
       const z = Math.max(2.5, Math.min(6.5, 4.6 - Math.log2(Math.max(0.6, max))));
       try { map.flyTo({ center: GB.toLL(c[0], c[1]), zoom: z, duration: 600 }); } catch (e) { /* */ }
     }
-    function zoomToSector(name) { const i = idx.get(name); if (i == null) return; const s = D.sectors[i]; try { map.flyTo({ center: GB.toLL(s.c[0], s.c[1]), zoom: Math.max(map.getZoom(), 4.2), duration: 600 }); } catch (e) { /* */ } }
+    function zoomToSector(name) {
+      const i = idx.get(name);
+      if (i != null) { const s = D.sectors[i]; try { map.flyTo({ center: GB.toLL(s.c[0], s.c[1]), zoom: Math.max(map.getZoom(), 4.2), duration: 600 }); } catch (e) { /* */ } return; }
+      const ri = regionIdx.get(name);
+      if (ri != null) { const g = D.regions[ri]; try { map.flyTo({ center: GB.toLL(g.c[0], g.c[1]), zoom: Math.max(map.getZoom(), 2.4), duration: 600 }); } catch (e) { /* */ } }
+    }
     function rebuildPowersLegend() {
       const box = document.getElementById("gb-layers"); if (!box) return;
       const h = [...box.querySelectorAll("h3")].find((x) => /poderes|powers/i.test(x.textContent)); if (!h) return;
@@ -519,7 +531,7 @@
     }
     function applyWarVis() {
       const v = showDomains && eraPowersOn() ? "visible" : "none";
-      for (const id of ["war-fill", "warterr-fill", "warterr-line"]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", v);
+      for (const id of ["war-fill", "war-region-fill", "warterr-fill", "warterr-line"]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", v);
       markPowersOff();
     }
     // avisa, na própria lista, quando a chave-mestra está desligada (para o jogador saber por que sumiu)
@@ -942,6 +954,18 @@
         list.appendChild(row);
       });
     }
+    // pincel: realce da FAIXA da regiao pintavel (onde nao ha setor) para o clique nao cair no vazio
+    let hoverR = -1;
+    const clearRegionHover = () => { if (hoverR >= 0) { try { map.removeFeatureState({ source: "regions", id: hoverR }, "hover"); } catch (e) { /* */ } hoverR = -1; } };
+    map.on("mousemove", "region-fill", (e) => {
+      if (!brush.on) { clearRegionHover(); return; }
+      if (map.queryRenderedFeatures(e.point, { layers: ["sector-fill"] }).length) { clearRegionHover(); return; }   // ha setor aqui: o setor e que vai pintar
+      const f = e.features[0]; if (!f) return;
+      if (hoverR >= 0 && hoverR !== f.id) map.removeFeatureState({ source: "regions", id: hoverR }, "hover");
+      hoverR = f.id; map.setFeatureState({ source: "regions", id: hoverR }, { hover: true });
+    });
+    map.on("mouseleave", "region-fill", clearRegionHover);
+
     function buildWarUI() {
       buildWinButtons();
       const sBody = makeWin("session", "Sessão");
@@ -995,7 +1019,7 @@
           <button class="ex">Exportar</button><button class="im">Importar</button><button class="rs">Limpar domínios</button>
           <p class="dim">Sem sessão, salvo neste navegador. Em sessão, todos veem as mudanças.</p>`;
         wBody.querySelector(".show").onchange = (e) => { showDomains = e.target.checked; applyWarVis(); };
-        wBody.querySelector(".brush").onchange = (e) => { brush.on = e.target.checked; if (brush.on) setIconMode(null); map.getCanvas().style.cursor = brush.on ? "crosshair" : ""; };
+        wBody.querySelector(".brush").onchange = (e) => { brush.on = e.target.checked; if (brush.on) setIconMode(null); else clearRegionHover(); map.getCanvas().style.cursor = brush.on ? "crosshair" : ""; };
         const bo = wBody.querySelector(".bo"), bc = wBody.querySelector(".bc");
         bo.onchange = () => { brush.o = bo.value; const p = powerByName(bo.value); if (p) bc.value = p.colour; brush.c = bc.value; };
         bc.oninput = () => { brush.c = bc.value; };
@@ -1034,8 +1058,10 @@
     map.on("click", (e) => {
       if (iconMode) { const g = GB.fromLL([e.lngLat.lng, e.lngLat.lat]); addIcon(iconMode, g[0], g[1]); setIconMode(null); closeBasePanel(); return; }
       if (!brush.on) return;
-      const f = map.queryRenderedFeatures(e.point, { layers: ["sector-fill"] })[0]; if (!f) return;
-      setSector(D.sectors[f.properties.i].n, brush.c, brush.o);
+      const f = map.queryRenderedFeatures(e.point, { layers: ["sector-fill"] })[0];
+      if (f) { setSector(D.sectors[f.properties.i].n, brush.c, brush.o); return; }   // um setor sempre ganha
+      const rg = map.queryRenderedFeatures(e.point, { layers: ["region-fill"] })[0];
+      if (rg) setSector(D.regions[rg.properties.i].n, brush.c, brush.o);            // onde nao ha setor (Espaco Hutt...), pinta a faixa da regiao
     });
 
     if (Array.isArray(ST.factions)) applyFactionList(ST.factions);
