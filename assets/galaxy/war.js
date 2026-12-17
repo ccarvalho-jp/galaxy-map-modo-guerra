@@ -708,11 +708,19 @@
       const world = w[0], cur = ST.notes[world] || {}, div = document.createElement("div"); div.className = "gb-war";
       const meta = cur.at ? "editado por " + esc(cur.by || "?") + " em " + fmtDate(cur.at) : "Sem nota.";
       div.innerHTML = `<h3>Notas da campanha</h3><textarea class="nt" maxlength="2000" placeholder="Nota sobre ${esc(world)}…"></textarea><div class="row"><button class="ok">Salvar</button><span class="dim meta">${meta}</span></div>
-        <div class="row"><button class="to">Definir como origem</button><button class="td">Definir como destino</button></div>`;
+        <div class="row"><button class="to">Definir como origem</button><button class="td">Definir como destino</button></div>
+        <h3>Marcadores</h3><div class="row"><button class="ic-c">＋ Ponto de conflito</button><button class="ic-p">＋ Centro de Poder</button></div>`;
       body.appendChild(div);
       const ta = div.querySelector(".nt"); ta.value = cur.text || "";
       div.querySelector(".to").onclick = () => setTripEnd("o", world);
       div.querySelector(".td").onclick = () => setTripEnd("d", world);
+      // marcadores colocados na posicao exata deste planeta (1 clique), compartilhados na sessao
+      const hasIconAt = (k) => (ST.icons || []).some((it) => it.k === k && Math.abs(it.x - w[1]) < 0.001 && Math.abs(it.y - w[2]) < 0.001);
+      const icC = div.querySelector(".ic-c"), icP = div.querySelector(".ic-p");
+      const refreshIc = () => { icC.disabled = hasIconAt("conflict"); icP.disabled = hasIconAt("power"); };
+      icC.onclick = () => { addIcon("conflict", w[1], w[2]); refreshIc(); };
+      icP.onclick = () => { addIcon("power", w[1], w[2]); refreshIc(); };
+      refreshIc();
       div.querySelector(".ok").onclick = () => {
         setNote(world, ta.value, net.name || "Jogador");
         const now = ST.notes[world];
@@ -982,8 +990,7 @@
           <label><input type="checkbox" class="brush"> Pincel: pintar setor ao clicar</label>
           <div class="row"><button class="lm">Modo leve</button><button class="nm">Modo normal</button></div>
           <div class="row"><select class="bo">${ownerOpts("")}</select><input type="color" class="bc" value="${brush.c}"></div>
-          <h3>Ícones</h3>
-          <div class="row"><button class="ic-c">＋ Ponto de conflito</button><button class="ic-p">＋ Centro de Poder</button><button class="ic-x" hidden>Cancelar</button></div>
+          <h3>Ícones inseridos</h3>
           <div class="ic-list"></div>
           <button class="ex">Exportar</button><button class="im">Importar</button><button class="rs">Limpar domínios</button>
           <p class="dim">Sem sessão, salvo neste navegador. Em sessão, todos veem as mudanças.</p>`;
@@ -992,8 +999,6 @@
         const bo = wBody.querySelector(".bo"), bc = wBody.querySelector(".bc");
         bo.onchange = () => { brush.o = bo.value; const p = powerByName(bo.value); if (p) bc.value = p.colour; brush.c = bc.value; };
         bc.oninput = () => { brush.c = bc.value; };
-        const icC = wBody.querySelector(".ic-c"), icP = wBody.querySelector(".ic-p"), icX = wBody.querySelector(".ic-x");
-        icC.onclick = () => setIconMode("conflict"); icP.onclick = () => setIconMode("power"); icX.onclick = () => setIconMode(null);
         const HEAVY = ["art", "regions", "grid", "features", "routes_minor", "approx"];
         const setHeavy = (v) => HEAVY.forEach((k) => { const c = document.querySelector(`#gb-layers input[data-k="${k}"]`); if (c) { c.checked = v; c.dispatchEvent(new Event("change")); } });
         wBody.querySelector(".lm").onclick = () => setHeavy(false);

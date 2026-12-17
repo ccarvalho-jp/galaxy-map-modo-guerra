@@ -60,12 +60,10 @@
   const gridLabF = []; for (let c = 0; c < D.grid.cols; c++) for (const y of [0.45, D.grid.rows - 0.45]) gridLabF.push({ type: "Feature", properties: { t: String.fromCharCode(67 + c) }, geometry: { type: "Point", coordinates: toLL(c + 0.5, y) } }); for (let r = 1; r < D.grid.rows; r++) for (const x of [0.3, D.grid.cols - 0.3]) gridLabF.push({ type: "Feature", properties: { t: String(r) }, geometry: { type: "Point", coordinates: toLL(x, r + 0.5) } });
   const E = D.era; const powerF = [], powerLabF = [], markF = [];
   if (E) E.powers.forEach((p, i) => { const P = polys(p.rings); if (P.length) powerF.push({ type: "Feature", id: i, properties: { i, n: p.n, c: p.colour, big: p.id === "empire" ? 1 : 0 }, geometry: { type: "MultiPolygon", coordinates: P } }); const at = p.seat || p.marks[0]; if (at) powerLabF.push({ type: "Feature", properties: { i, n: p.n.toUpperCase(), c: p.colour, big: p.id === "empire" ? 1 : 0 }, geometry: { type: "Point", coordinates: toLL(at[1], at[2] - (p.id === "empire" ? 0.55 : 0.32)) } }); for (const m of p.marks) markF.push({ type: "Feature", properties: { n: m[0], c: p.colour, pw: p.n }, geometry: { type: "Point", coordinates: toLL(m[1], m[2]) } }); });
-  const flashF = E ? E.flashpoints.map((f, i) => ({ type: "Feature", properties: { i, n: f.n, what: f.what }, geometry: { type: "Point", coordinates: toLL(f.x, f.y) } })) : [];
   const beyondF = E ? E.beyond.map((b) => ({ type: "Feature", properties: { n: b.n, note: b.note }, geometry: { type: "Point", coordinates: toLL(b.x, b.y) } })) : [];
   const featF = D.features.map((f) => ({ type: "Feature", properties: { n: f.n }, geometry: { type: "Point", coordinates: toLL(f.x, f.y) } }));
   // a era's seats: each power's capital (its seat world's position), drawn with the main map's capital medallion (2026-12-09, his words: "do the base
   // pages icons too")
-  const seatF = E ? E.powers.filter((p) => p.seat).map((p) => ({ type: "Feature", properties: { n: p.seat[0], pw: p.n }, geometry: { type: "Point", coordinates: toLL(p.seat[1], p.seat[2]) } })) : [];
   const faultF = D.faults.filter((f) => f.x != null).map((f, i) => ({ type: "Feature", properties: { i: D.faults.indexOf(f), k: f.k, n: f.n }, geometry: { type: "Point", coordinates: toLL(f.x, f.y) } }));
 
   // ------------------------------------------------------------------ the art tiles through a protocol: each tile is a script that hands its bytes over
@@ -90,7 +88,7 @@
       worlds: { type: "geojson", data: fc(worldF), promoteId: "i" }, routes: { type: "geojson", data: fc(routeF), promoteId: "i" },
       grid: { type: "geojson", data: fc(gridF) }, gridLabels: { type: "geojson", data: fc(gridLabF) },
       powers: { type: "geojson", data: fc(powerF) }, powerLabels: { type: "geojson", data: fc(powerLabF) }, marks: { type: "geojson", data: fc(markF) },
-      flash: { type: "geojson", data: fc(flashF) }, seats: { type: "geojson", data: fc(seatF) }, beyond: { type: "geojson", data: fc(beyondF) }, features: { type: "geojson", data: fc(featF) }, faults: { type: "geojson", data: fc(faultF) } },
+      beyond: { type: "geojson", data: fc(beyondF) }, features: { type: "geojson", data: fc(featF) }, faults: { type: "geojson", data: fc(faultF) } },
     layers: [
       { id: "bg", type: "background", paint: { "background-color": "#02040a" } },
       { id: "art", type: "raster", source: "art", layout: { visibility: vis("art") }, paint: { "raster-opacity": ["interpolate", ["linear"], ["zoom"], 0, 1, 4, 0.92, 6, 0.7], "raster-fade-duration": 0, "raster-resampling": "linear" } },
@@ -122,7 +120,8 @@
       { id: "world-approx", type: "circle", source: "worlds", filter: ["==", ["get", "k"], 2], minzoom: 4.2, layout: { visibility: ON.worlds && ON.approx ? "visible" : "none" }, paint: { "circle-radius": 2.4, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": ["get", "c"], "circle-stroke-width": 1, "circle-stroke-opacity": 0.8 } },
       { id: "world-dot", type: "circle", source: "worlds", filter: ["all", ["<", ["get", "k"], 2], ["any", ["==", ["get", "rank"], 0], [">=", ["zoom"], ["match", ["get", "rank"], 1, 0.9, 2.3]]]], layout: { visibility: vis("worlds") }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, ["match", ["get", "rank"], 0, 2.4, 1.6], 6, ["match", ["get", "rank"], 0, 5, 1, 4, 3]], "circle-color": ["get", "c"], "circle-stroke-color": "#ffffff", "circle-stroke-width": ["match", ["get", "rank"], 0, 1, 0.5], "circle-stroke-opacity": 0.85 } },
       { id: "world-sel", type: "circle", source: "worlds", filter: ["==", ["get", "i"], -1], paint: { "circle-radius": 9, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#fff", "circle-stroke-width": 2 } },
-      { id: "flash-icon", type: "symbol", source: "flash", layout: { visibility: vis("flash"), "icon-image": "gx-front", "icon-size": ["interpolate", ["linear"], ["zoom"], 0, 0.55, 5, 1], "icon-allow-overlap": true, "icon-ignore-placement": true } },
+      // a square-only world (kind 2) is not drawn until deep zoom, so this layer draws NOTHING on purpose: it exists only so a click can reach those worlds (queryRenderedFeatures returns opacity-0 features). Keeps Hutt Space and other barely-drawn areas clickable.
+      { id: "world-hit", type: "circle", source: "worlds", filter: ["==", ["get", "k"], 2], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 5, 6, 9], "circle-color": "rgba(0,0,0,0)", "circle-opacity": 0 } },
       { id: "feature-icon", type: "symbol", source: "features", minzoom: 2.2, layout: { visibility: vis("features"), "icon-image": "gx-nebula", "icon-size": 0.85, "icon-allow-overlap": false } },
       { id: "mark-ring", type: "circle", source: "marks", layout: { visibility: vis("era") }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 4, 5, 9], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": ["get", "c"], "circle-stroke-width": 1.6 } },
       // ---------- LABELS: ONE collision engine; priority by symbol-sort-key and layer order (later layers are placed first in MapLibre: so the most important last)
@@ -132,12 +131,10 @@
       { id: "sector-label", type: "symbol", source: "sectorLabels", minzoom: 3.6, layout: { visibility: ON.sectors && ON.labels ? "visible" : "none", "text-field": ["get", "n"], "text-font": FONT.sansB, "text-size": ["interpolate", ["linear"], ["zoom"], 3.6, 10, 7, 14], "text-letter-spacing": 0.14, "text-max-width": 7, "symbol-sort-key": ["-", 100, ["get", "a"]] }, paint: { "text-color": "#c7d2fe", "text-opacity": 0.62, "text-halo-color": HALO, "text-halo-width": 1.2 } },
       { id: "route-label", type: "symbol", source: "routes", filter: ["in", ["get", "cls"], ["literal", ["super", "major"]]], minzoom: 1.6, layout: { "symbol-placement": "line", "text-field": ["get", "n"], "text-font": FONT.ital, "text-size": ["interpolate", ["linear"], ["zoom"], 1.6, 10.5, 6, 13], "text-letter-spacing": 0.08, "symbol-spacing": 420, "text-max-angle": 28, "text-keep-upright": true, visibility: ON.labels && (ON.routes_super || ON.routes_major) ? "visible" : "none" }, paint: { "text-color": "#fff3cf", "text-opacity": 0.9, "text-halo-color": HALO, "text-halo-width": 1.3 } },
       { id: "world-label", type: "symbol", source: "worlds", filter: ["all", ["<", ["get", "k"], 2], ["any", ["==", ["get", "rank"], 0], [">=", ["zoom"], ["match", ["get", "rank"], 1, 1.1, 2.6]]]], layout: { visibility: ON.labels && ON.worlds ? "visible" : "none", "text-field": ["get", "n"], "text-font": ["match", ["get", "rank"], 0, ["literal", FONT.sansB], ["literal", FONT.sans]], "text-size": ["interpolate", ["linear"], ["zoom"], 0, ["match", ["get", "rank"], 0, 12, 10.5], 6, ["match", ["get", "rank"], 0, 17, 1, 14, 12]], "text-variable-anchor": ["right", "left", "top", "bottom", "top-right", "bottom-right", "top-left", "bottom-left"], "text-radial-offset": 0.55, "text-justify": "auto", "symbol-sort-key": ["get", "rank"] }, paint: { "text-color": ["match", ["get", "rank"], 0, "#ffffff", 1, "#eef2ff", "#d5dcf0"], "text-halo-color": HALO, "text-halo-width": 1.4, "text-halo-blur": 0.4 } },
-      { id: "flash-label", type: "symbol", source: "flash", minzoom: 1, layout: { visibility: vis("flash"), "text-field": ["get", "n"], "text-font": FONT.sansB, "text-size": 11, "text-offset": [0, 1.6], "text-anchor": "top" }, paint: { "text-color": "#fca5a5", "text-halo-color": HALO, "text-halo-width": 1.3 } },
       { id: "beyond-label", type: "symbol", source: "beyond", layout: { visibility: vis("era"), "text-field": ["get", "n"], "text-font": FONT.ital, "text-size": 12, "text-letter-spacing": 0.08 }, paint: { "text-color": "#fecaca", "text-opacity": 0.85, "text-halo-color": HALO, "text-halo-width": 1.2 } },
       // the region names set ALONG their band (Imhof: an area's name follows the area's shape), spaced capitals in the serif
       { id: "region-label", type: "symbol", source: "regionLabels", maxzoom: 5.2, layout: { visibility: ON.regions && ON.labels ? "visible" : "none", "symbol-placement": "line", "text-field": ["get", "n"], "text-font": FONT.serif, "text-size": ["interpolate", ["linear"], ["zoom"], 0, 12, 4, 17], "text-letter-spacing": 0.32, "symbol-spacing": 700, "text-max-angle": 38, "text-keep-upright": true, "text-offset": [0, 1.1] }, paint: { "text-color": ["get", "c"], "text-opacity": 0.92, "text-halo-color": HALO, "text-halo-width": 1.6, "text-halo-blur": 0.6 } },
       { id: "power-label", type: "symbol", source: "powerLabels", maxzoom: 4.6, layout: { visibility: vis("era"), "text-field": ["get", "n"], "text-font": FONT.serifB, "text-size": ["interpolate", ["linear"], ["zoom"], 0, ["case", ["==", ["get", "big"], 1], 14, 11], 4, ["case", ["==", ["get", "big"], 1], 22, 15]], "text-letter-spacing": 0.2, "text-max-width": 9, "text-variable-anchor": ["bottom", "top", "right", "left"], "text-radial-offset": 1.15, "symbol-sort-key": ["case", ["==", ["get", "big"], 1], -2, -1] }, paint: { "text-color": ["get", "c"], "text-halo-color": HALO, "text-halo-width": 1.8, "text-halo-blur": 0.6 } },
-      { id: "seat-icon", type: "symbol", source: "seats", layout: { visibility: vis("era"), "icon-image": "gx-seat", "icon-size": ["interpolate", ["linear"], ["zoom"], 0, 0.75, 5, 1], "icon-allow-overlap": true } },   // above the power names in the stack, so it is placed first and a power's name steps off it (text-variable-anchor)
     ] };
 
   // ------------------------------------------------------------------ the map
@@ -183,6 +180,7 @@
       const f = pick(["fault-dot"]); if (f.length) return showFault(f[0].properties.i);
       const r = pick(["route-hit"], 4); if (r.length) return showRoute(r[0].properties.i);
       const s = pick(["sector-fill"], 0); if (s.length) return showSector(s[0].properties.i);
+      const ws = pick(["world-hit"], 5); if (ws.length) return showWorld(ws[0].properties.i);   // square-only worlds (kind 2) are hit last: a sector still wins where one exists
       closePanel();
     });
     buildLayers(); buildSearch();
@@ -233,11 +231,11 @@
   const LAYERS = [["Base", [["art", "Arte da galáxia"], ["regions", "Regiões"], ["sectors", "Setores (bordas traçadas sólidas, DERIVADAS tracejadas; um fantasma tracejado fraco onde os registros oficiais divergem)"], ["grid", "Grade"], ["features", "Nebulosas e acidentes"]]],
     ["Rotas", [["routes_super", "As grandes rotas"], ["routes_major", "Rotas principais"], ["routes_minor", "Rotas menores"], ["routes_secret", "Secretas e restritas"]]],
     ["Mundos", [["worlds", "Mundos posicionados"], ["approx", "Mundos conhecidos só pelo quadrado (zoom profundo, vazios)"], ["labels", "Nomes"]]],
-    ...(D.era ? [["Era: " + D.era.date, [["era", "Os poderes"], ["flash", "Pontos de conflito"]]]] : []),
+    ...(D.era ? [["Era: " + D.era.date, [["era", "Os poderes"]]]] : []),
     ...(D.public ? [] : [["Falhas (fora do jogo)", [["faults", `Problemas dos próprios dados (${D.faults.length})`]]]])];
   const LAYER_IDS = { art: ["art"], regions: ["region-fill", "region-glow", "region-line", "region-label"], sectors: ["sector-fill", "sector-line", "sector-line-derived", "sector-label", "ghost-fill", "ghost-line"], grid: ["grid", "grid-label"], features: ["feature-label", "feature-icon"],
     routes_super: ["route-super", "route-glow", "route-label"], routes_major: ["route-major", "route-glow", "route-label"], routes_minor: ["route-minor"], routes_secret: ["route-secret"],
-    worlds: ["world-dot", "world-label"], approx: ["world-approx", "world-label-3"], labels: ["world-label", "world-label-3", "sector-label", "region-label", "route-label"], era: ["power-fill", "power-line", "power-label", "mark-ring", "beyond-label", "seat-icon"], flash: ["flash-icon", "flash-label"], faults: ["fault-dot"] };
+    worlds: ["world-dot", "world-label"], approx: ["world-approx", "world-label-3"], labels: ["world-label", "world-label-3", "sector-label", "region-label", "route-label"], era: ["power-fill", "power-line", "power-label", "mark-ring", "beyond-label"], faults: ["fault-dot"] };
   function applyVis() {
     const m = GB.map; if (!m) return;
     const on = (id) => { for (const [k, ids] of Object.entries(LAYER_IDS)) if (ids.includes(id) && !ON[k]) return false; if (id === "route-glow") return ON.routes_super || ON.routes_major; if (id === "route-label") return ON.labels && (ON.routes_super || ON.routes_major); return true; };
