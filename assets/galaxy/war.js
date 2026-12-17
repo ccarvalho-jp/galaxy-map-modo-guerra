@@ -32,6 +32,9 @@
   const css2 = document.createElement("style");
   css2.textContent = `.gb-war .fx-row{border-bottom:1px solid rgba(148,163,184,.16);padding:5px 0}.gb-war .fx-top{display:flex;gap:6px;align-items:center}.gb-war .fx-n{flex:1;min-width:0;background:rgba(5,8,18,.8);color:#e2e8f0;border:1px solid rgba(148,163,184,.35);border-radius:5px;padding:3px 6px;font:inherit}.gb-war .fx-del{color:#fca5a5}.gb-war .fx-meta,.gb-war .fx-ct{display:flex;gap:8px;align-items:center;font-size:12px;color:#94a3b8;margin-top:3px}.gb-war .fx-ct button{font-size:11px;padding:2px 6px}.gb-war .fx-ctdel{color:#fca5a5}#gb-draw-hint,#gb-icon-hint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;display:flex;gap:10px;align-items:center;background:rgba(5,8,18,.94);border:1px solid rgba(251,191,36,.6);border-radius:6px;padding:8px 12px;color:#e2e8f0;font-size:13px;max-width:92vw}#gb-draw-hint button,#gb-icon-hint button{background:rgba(5,8,18,.85);color:#e2e8f0;border:1px solid rgba(148,163,184,.4);border-radius:5px;padding:4px 9px;font:inherit;cursor:pointer}#gb-draw-hint button:hover,#gb-icon-hint button:hover{border-color:#fca5a5;color:#fff}.gb-war .ic-list{margin-top:4px}.gb-war .ic-row{display:flex;align-items:center;gap:6px;font-size:12px;color:#94a3b8;padding:2px 0}.gb-war .ic-row button{font-size:11px;padding:1px 6px}.gb-fac{padding:2px 0;border-bottom:1px solid rgba(148,163,184,.12)}.gb-fac-h{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px;color:#cbd5e1}.gb-fac-h .gb-fac-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gb-fac-x{background:none;border:0;color:#94a3b8;cursor:pointer;padding:0 2px;font-size:11px}.gb-terr{margin:2px 0 4px 20px}.gb-terr-row{display:flex;align-items:center;gap:6px;font-size:12.5px;padding:1px 0;color:#94a3b8}.gb-terr-go{background:none;border:0;color:#cbd5e1;cursor:pointer;padding:0;font:inherit;text-align:left}.gb-terr-go:hover{color:#93c5fd}.gb-terr-cb{accent-color:#93c5fd}.gb-key .gb-ic{display:inline-flex;align-items:center}.gb-key input{accent-color:#93c5fd}#gb-namer{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:31;max-width:92vw;display:flex;flex-direction:column;gap:6px;background:rgba(5,8,18,.96);border:1px solid rgba(251,191,36,.65);border-radius:6px;padding:10px 12px;color:#e2e8f0;font-size:13px}#gb-namer .gb-namer-list{display:flex;flex-wrap:wrap;gap:6px;max-height:33vh;overflow:auto}#gb-namer .gb-namer-list button{background:rgba(5,8,18,.85);color:#e2e8f0;border:1px solid rgba(148,163,184,.4);border-radius:5px;padding:3px 8px;font:inherit;cursor:pointer}#gb-namer .gb-namer-list button:hover{border-color:#93c5fd;color:#fff}#gb-namer .gb-namer-none{border-color:rgba(251,191,36,.5)}`;
   document.head.appendChild(css2);
+  const css3 = document.createElement("style");
+  css3.textContent = `.gb-war .ic-row .ic-n{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:0;color:#cbd5e1;padding:0;cursor:pointer;font:inherit}.gb-war .ic-row .ic-n:hover{color:#93c5fd}.gb-war .ic-row .ic-del,.gb-war .ic-row .fx-icdel{flex:none}`;
+  document.head.appendChild(css3);
 
   function start() {
     const GB = window.GB, map = GB && GB.map, D = window.GBASE;
@@ -595,7 +598,7 @@
       else if (op.t === "factions") { applyFactionList(op.list); applyPowers(); }
       else if (op.t === "contourAdd") { if (op.contour && !CONTOURS.find((c) => c.id === op.contour.id)) CONTOURS.push(op.contour); ST.contours = CONTOURS; drawTerritories(); renderFactions(); rebuildPowersLegend(); }
       else if (op.t === "contourDel") { CONTOURS = CONTOURS.filter((c) => c.id !== op.id); ST.contours = CONTOURS; drawTerritories(); renderFactions(); rebuildPowersLegend(); }
-      else if (op.t === "iconAdd") { ST.icons = ST.icons || []; if (op.icon && !ST.icons.find((x) => x.id === op.icon.id)) ST.icons.push(op.icon); drawIcons(); renderIcons(); }
+      else if (op.t === "iconAdd") { ST.icons = ST.icons || []; if (op.icon) { const i = ST.icons.findIndex((x) => x.id === op.icon.id); if (i >= 0) ST.icons[i] = op.icon; else ST.icons.push(op.icon); } drawIcons(); renderIcons(); }
       else if (op.t === "iconDel") { ST.icons = (ST.icons || []).filter((x) => x.id !== op.id); drawIcons(); renderIcons(); }
       else if (op.t === "replace") applyFull(op.state);
       refreshWarTexts();
@@ -721,23 +724,39 @@
       const meta = cur.at ? "editado por " + esc(cur.by || "?") + " em " + fmtDate(cur.at) : "Sem nota.";
       div.innerHTML = `<h3>Notas da campanha</h3><textarea class="nt" maxlength="2000" placeholder="Nota sobre ${esc(world)}…"></textarea><div class="row"><button class="ok">Salvar</button><span class="dim meta">${meta}</span></div>
         <div class="row"><button class="to">Definir como origem</button><button class="td">Definir como destino</button></div>
-        <h3>Marcadores</h3><div class="row"><button class="ic-c">＋ Ponto de conflito</button><button class="ic-p">＋ Centro de Poder</button></div>`;
+        <h3>Marcadores</h3><div class="row"><button class="ic-c">＋ Ponto de conflito</button><button class="ic-p">＋ Centro de Poder</button></div>
+        <div class="ic-here"></div>`;
       body.appendChild(div);
       const ta = div.querySelector(".nt"); ta.value = cur.text || "";
       div.querySelector(".to").onclick = () => setTripEnd("o", world);
       div.querySelector(".td").onclick = () => setTripEnd("d", world);
       // marcadores colocados na posicao exata deste planeta (1 clique), compartilhados na sessao
-      const hasIconAt = (k) => (ST.icons || []).some((it) => it.k === k && Math.abs(it.x - w[1]) < 0.001 && Math.abs(it.y - w[2]) < 0.001);
+      const hasIconAt = (k) => (ST.icons || []).some((it) => it.k === k && iconAtPlanet(it, w));
       const icC = div.querySelector(".ic-c"), icP = div.querySelector(".ic-p");
       const refreshIc = () => { icC.disabled = hasIconAt("conflict"); icP.disabled = hasIconAt("power"); };
-      icC.onclick = () => { addIcon("conflict", w[1], w[2]); refreshIc(); };
-      icP.onclick = () => { addIcon("power", w[1], w[2]); refreshIc(); };
+      icC.onclick = () => { addIcon("conflict", w[1], w[2], w[0]); refreshIc(); };
+      icP.onclick = () => { addIcon("power", w[1], w[2], w[0]); refreshIc(); };
       refreshIc();
+      refreshPlanetIcons();
       div.querySelector(".ok").onclick = () => {
         setNote(world, ta.value, net.name || "Jogador");
         const now = ST.notes[world];
         div.querySelector(".meta").textContent = now ? "editado por " + (net.name || "Jogador") + " em " + fmtDate(now.at) : "Sem nota.";
       };
+    }
+    // marcadores deste planeta listados no proprio painel do planeta (renomear / remover sem ir em Dominios)
+    function refreshPlanetIcons() {
+      const body = document.getElementById("gb-panel-body"); if (!body) return;
+      const box = body.querySelector(".ic-here"); if (!box) return;
+      if (!GB.sel || GB.sel.kind !== "world") { box.innerHTML = ""; return; }
+      const w = D.worlds[GB.sel.i]; if (!w) { box.innerHTML = ""; return; }
+      const here = (ST.icons || []).filter((it) => iconAtPlanet(it, w));
+      box.innerHTML = here.length ? here.map((it) => `<div class="ic-row"><span>${it.k === "power" ? STAR_SVG : CONFLICT_SVG}</span><button type="button" class="ic-n" data-id="${esc(it.id)}" title="Renomear">${esc(iconTitle(it))}</button><button type="button" class="ic-del" data-id="${esc(it.id)}">remover</button></div>`).join("") : "";
+      box.querySelectorAll("button.ic-n").forEach((b) => { b.onclick = () => { const it = (ST.icons || []).find((x) => x.id === b.dataset.id); const name = prompt("Nome do marcador:", it && it.name ? it.name : ""); if (name != null) renameIcon(b.dataset.id, name); }; });
+      box.querySelectorAll("button.ic-del").forEach((b) => { b.onclick = () => removeIcon(b.dataset.id); });
+      const c = body.querySelector(".ic-c"), p = body.querySelector(".ic-p");
+      const has = (k) => (ST.icons || []).some((it) => it.k === k && iconAtPlanet(it, w));
+      if (c) c.disabled = has("conflict"); if (p) p.disabled = has("power");
     }
     const pb = document.getElementById("gb-panel-body"); if (pb) new MutationObserver(() => { injectSector(); injectWorld(); refreshWarTexts(); }).observe(pb, { childList: true });
 
@@ -887,6 +906,15 @@
     // ---- icones: ponto de conflito (anel) e Centro de Poder (estrela)
     let iconMode = null;
     function iconLabel(k) { return k === "power" ? "Centro de Poder" : "Ponto de conflito"; }
+    // cada marcador e de um PLANETA (nome guardado; nos antigos, achado pelas coordenadas) e a FACCAO
+    // e o dono do dominio daquele planeta (setor pintado, senao a regiao, senao o dono original da era)
+    const worldOfIcon = (it) => { if (!it) return null; if (it.world && worldByName.has(it.world)) return worldByName.get(it.world); for (const w of D.worlds) if (Math.abs(w[1] - it.x) < 0.001 && Math.abs(w[2] - it.y) < 0.001) return w; return null; };
+    const iconPlanet = (it) => { const w = worldOfIcon(it); return w ? w[0] : ""; };
+    const regionName = (r) => String(r || "").replace(/\s*Territories$/, "");
+    const areaOwner = (name) => { if (!name) return null; const v = ST.sectors[name]; if (v) { if (v.o) { const p = powerByName(v.o); if (p && !p.removed) return p; } const byC = inferOwner(v.c); if (byC) return byC; } return powers.find((p) => !p.removed && Array.isArray(p.sectors) && p.sectors.includes(name)) || null; };
+    const iconFaction = (it) => { const w = worldOfIcon(it); if (!w) return null; return areaOwner(w[6]) || areaOwner(regionName(w[7])) || null; };
+    const iconTitle = (it) => { const pl = iconPlanet(it); return iconLabel(it.k) + (pl ? " · " + pl : "") + (it.name ? " — " + it.name : ""); };
+    const iconAtPlanet = (it, w) => (it.world ? it.world === w[0] : (Math.abs(it.x - w[1]) < 0.001 && Math.abs(it.y - w[2]) < 0.001));
     function showIconHint(k) {
       hideIconHint();
       if (!k) return;
@@ -903,17 +931,27 @@
       const x = document.querySelector("#gb-win-war .ic-x"); if (x) x.hidden = !iconMode;
       showIconHint(iconMode);
     }
-    function addIcon(k, x, y) {
+    function addIcon(k, x, y, world) {
       const it = { id: "ic-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 5), k, x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 };
+      const w = world ? (worldByName.get(world) || null) : worldOfIcon(it);
+      if (w) it.world = w[0];
       ST.icons = ST.icons || []; ST.icons.push(it); drawIcons(); renderIcons();
       if (SESSION) emit({ t: "iconAdd", icon: it }); else save();
     }
     function removeIcon(id) { ST.icons = (ST.icons || []).filter((x) => x.id !== id); drawIcons(); renderIcons(); if (SESSION) emit({ t: "iconDel", id }); else save(); }
+    function renameIcon(id, name) {
+      const it = (ST.icons || []).find((x) => x.id === id); if (!it) return;
+      it.name = String(name == null ? "" : name).trim().slice(0, 120); drawIcons(); renderIcons();
+      if (SESSION) emit({ t: "iconAdd", icon: it }); else save();
+    }
     function renderIcons() {
       const list = document.querySelector("#gb-win-war .ic-list"); if (!list) return;
       const items = ST.icons || [];
-      list.innerHTML = items.length ? items.map((it) => `<div class="ic-row"><span>${it.k === "power" ? STAR_SVG : CONFLICT_SVG}</span><span>${esc(iconLabel(it.k))}</span><button type="button" data-id="${esc(it.id)}">remover</button></div>`).join("") : `<p class="dim">Nenhum ícone inserido.</p>`;
-      list.querySelectorAll("button[data-id]").forEach((b) => { b.onclick = () => removeIcon(b.dataset.id); });
+      list.innerHTML = items.length ? items.map((it) => `<div class="ic-row"><span>${it.k === "power" ? STAR_SVG : CONFLICT_SVG}</span><button type="button" class="ic-n" data-id="${esc(it.id)}" title="Renomear">${esc(iconTitle(it))}</button><button type="button" class="ic-del" data-id="${esc(it.id)}">remover</button></div>`).join("") : `<p class="dim">Nenhum ícone inserido.</p>`;
+      list.querySelectorAll("button.ic-n").forEach((b) => { b.onclick = () => { const it = (ST.icons || []).find((x) => x.id === b.dataset.id); const name = prompt("Nome do marcador:", it && it.name ? it.name : ""); if (name != null) renameIcon(b.dataset.id, name); }; });
+      list.querySelectorAll("button.ic-del").forEach((b) => { b.onclick = () => removeIcon(b.dataset.id); });
+      refreshPlanetIcons();
+      renderFactions();
     }
     map.on("mousedown", (e) => {
       if (!drawFaction) return;
@@ -938,12 +976,15 @@
       const body = document.getElementById("gb-win-factions"); if (!body) return;
       const list = body.querySelector(".fx-list"); if (!list) return;
       list.innerHTML = "";
+      const iconsWithF = (ST.icons || []).map((it) => ({ it, f: iconFaction(it) }));
       powers.filter((p) => !p.removed).forEach((p) => {
         const cts = CONTOURS.filter((c) => c.factionId === p.id);
+        const ics = iconsWithF.filter((x) => x.f && x.f.id === p.id).map((x) => x.it);
         const row = document.createElement("div"); row.className = "fx-row";
         row.innerHTML = `<div class="fx-top"><input type="color" class="fx-c" value="${p.colour}"><input type="text" class="fx-n" maxlength="120" value="${esc(p.n)}">${p.custom ? "" : `<button class="fx-reset" title="Voltar à cor original">↺</button>`}<button class="fx-del" title="Remover facção">✕</button></div>` +
-          `<div class="fx-meta"><span>${cts.length} território(s)</span><button class="fx-draw" data-f="${esc(p.id)}">${drawFaction === p.id ? "Parar" : "Desenhar"}</button>${p.custom ? `<span>nova</span>` : ""}</div>` +
-          cts.map((c, i) => `<div class="fx-ct"><button class="fx-ctn" data-c="${esc(c.id)}" title="Renomear território">${esc(c.name || ("Território " + (i + 1)))}</button><button class="fx-ctdel" data-c="${esc(c.id)}">remover</button></div>`).join("");
+          `<div class="fx-meta"><span>${cts.length} território(s)</span>${ics.length ? `<span> · ${ics.length} marcador(es)</span>` : ""}<button class="fx-draw" data-f="${esc(p.id)}">${drawFaction === p.id ? "Parar" : "Desenhar"}</button>${p.custom ? `<span>nova</span>` : ""}</div>` +
+          cts.map((c, i) => `<div class="fx-ct"><button class="fx-ctn" data-c="${esc(c.id)}" title="Renomear território">${esc(c.name || ("Território " + (i + 1)))}</button><button class="fx-ctdel" data-c="${esc(c.id)}">remover</button></div>`).join("") +
+          ics.map((it) => `<div class="fx-ct"><button class="fx-icn" data-id="${esc(it.id)}" title="Renomear marcador">${esc(iconTitle(it))}</button><button class="fx-icdel" data-id="${esc(it.id)}">remover</button></div>`).join("");
         const ci = row.querySelector(".fx-c"); ci.onchange = () => setPower(p.id, ci.value);
         const ni = row.querySelector(".fx-n"); ni.onchange = () => renameFaction(p, ni.value);
         const rb = row.querySelector(".fx-reset"); if (rb) rb.onclick = () => setPower(p.id, null);
@@ -951,6 +992,8 @@
         row.querySelector(".fx-draw").onclick = () => { if (drawFaction === p.id) stopDraw(); else startDraw(p.id); };
         row.querySelectorAll(".fx-ctn").forEach((b) => { b.onclick = () => { const c = CONTOURS.find((x) => x.id === b.dataset.c); const name = prompt("Nome do território:", c && c.name ? c.name : ""); if (name != null) renameContour(b.dataset.c, name); }; });
         row.querySelectorAll(".fx-ctdel").forEach((b) => { b.onclick = () => removeContour(b.dataset.c); });
+        row.querySelectorAll(".fx-icn").forEach((b) => { b.onclick = () => { const it = (ST.icons || []).find((x) => x.id === b.dataset.id); const name = prompt("Nome do marcador:", it && it.name ? it.name : ""); if (name != null) renameIcon(b.dataset.id, name); }; });
+        row.querySelectorAll(".fx-icdel").forEach((b) => { b.onclick = () => removeIcon(b.dataset.id); });
         list.appendChild(row);
       });
     }
@@ -1034,7 +1077,7 @@
       }
       const fBody = makeWin("factions", "Facções");
       if (!fBody.dataset.ready) {
-        fBody.innerHTML = `<div class="fx-list"></div><div class="row"><button class="fx-add">Adicionar facção</button></div><p class="dim">Para territórios fora dos setores, clique em <b>Desenhar</b> e arraste no mapa. Solte para fechar.</p>`;
+        fBody.innerHTML = `<div class="fx-list"></div><div class="row"><button class="fx-add">Adicionar facção</button></div><p class="dim">Para territórios fora dos setores, clique em <b>Desenhar</b> e arraste no mapa. Solte para fechar.<br>Os marcadores (Ponto de conflito / Centro de Poder) aparecem aqui na facção dona do domínio do planeta — clique no nome para renomear.</p>`;
         fBody.querySelector(".fx-add").onclick = () => addFaction();
         fBody.dataset.ready = "1";
       }
