@@ -564,7 +564,7 @@
       if (c && !o) { const p = inferOwner(c); if (p) o = p.n; }   // pintou com a cor de uma faccao -> o setor passa a ser dela
       applySector(name, c, o);
       if (SESSION) emit({ t: "paint", sector: name, c: c || null, o: o || "" }); else save();
-      refreshWarTexts();
+      refreshWarTexts(); renderFactions();
     };
     const setPower = (id, c) => { const p = powers.find((q) => q.id === id); if (!p) return; p.colour = c || p._orig || p.colour; if (c) ST.powers[id] = p.colour; else delete ST.powers[id]; applyPowers(); syncFactions(); };
     const setNote = (world, text, by) => {
@@ -585,7 +585,7 @@
     };
     function applyOp(op) {
       if (!op) return;
-      if (op.t === "paint") applySector(op.sector, op.c, op.o);
+      if (op.t === "paint") { applySector(op.sector, op.c, op.o); renderFactions(); }
       else if (op.t === "power") { const p = powers.find((q) => q.id === op.id); if (p) p.colour = op.c || p._orig || p.colour; if (op.c) ST.powers[op.id] = op.c; else delete ST.powers[op.id]; applyPowers(); }
       else if (op.t === "note") {
         const t = String(op.text == null ? "" : op.text).slice(0, 2000).trim();
@@ -911,8 +911,16 @@
     const worldOfIcon = (it) => { if (!it) return null; if (it.world && worldByName.has(it.world)) return worldByName.get(it.world); for (const w of D.worlds) if (Math.abs(w[1] - it.x) < 0.001 && Math.abs(w[2] - it.y) < 0.001) return w; return null; };
     const iconPlanet = (it) => { const w = worldOfIcon(it); return w ? w[0] : ""; };
     const regionName = (r) => String(r || "").replace(/\s*Territories$/, "");
-    const areaOwner = (name) => { if (!name) return null; const v = ST.sectors[name]; if (v) { if (v.o) { const p = powerByName(v.o); if (p && !p.removed) return p; } const byC = inferOwner(v.c); if (byC) return byC; } return powers.find((p) => !p.removed && Array.isArray(p.sectors) && p.sectors.includes(name)) || null; };
-    const iconFaction = (it) => { const w = worldOfIcon(it); if (!w) return null; return areaOwner(w[6]) || areaOwner(regionName(w[7])) || null; };
+    // faccao de um marcador = mesma prioridade que o painel do planeta mostra:
+    // 1) territorio DESENHADO sobre o planeta (o desenho manda)  2) setor pintado  3) regiao pintada  4) dono original da era
+    const paintOwner = (name) => { if (!name) return null; const v = ST.sectors[name]; if (!v) return null; if (v.o) { const p = powerByName(v.o); if (p && !p.removed) return p; } return inferOwner(v.c) || null; };
+    const baseOwner = (name) => { if (!name) return null; return powers.find((p) => !p.removed && Array.isArray(p.sectors) && p.sectors.includes(name)) || null; };
+    const iconFaction = (it) => {
+      const w = worldOfIcon(it); if (!w) return null;
+      const drawn = factionAtPoint(w[1], w[2]); if (drawn && drawn.p) return drawn.p;
+      const reg = regionName(w[7]);
+      return paintOwner(w[6]) || paintOwner(reg) || baseOwner(w[6]) || baseOwner(reg) || null;
+    };
     const iconTitle = (it) => { const pl = iconPlanet(it); return iconLabel(it.k) + (pl ? " · " + pl : "") + (it.name ? " — " + it.name : ""); };
     const iconAtPlanet = (it, w) => (it.world ? it.world === w[0] : (Math.abs(it.x - w[1]) < 0.001 && Math.abs(it.y - w[2]) < 0.001));
     function showIconHint(k) {
