@@ -117,7 +117,7 @@ function sanitizeIcons(list) {
     if (!k) continue;
     const x = Number(it.x), y = Number(it.y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-    out.push({ id: clean(it.id, 80), k, x, y });
+    out.push(Object.assign({ id: clean(it.id, 80), k, x, y }, clean(it.world, 120) ? { world: clean(it.world, 120) } : {}, clean(it.name, 120).trim() ? { name: clean(it.name, 120).trim() } : {}));
   }
   return out;
 }
@@ -216,7 +216,12 @@ wss.on("connection", async (ws, req) => {
       const c = sanitizeContours([m.contour])[0];
       if (c) {
         r.contours = r.contours || [];
-        if (r.contours.length < 200 && !r.contours.find((x) => x.id === c.id)) {
+        const ci = r.contours.findIndex((x) => x.id === c.id);
+        if (ci >= 0) {
+          r.contours[ci] = c; r.rev++;
+          broadcast(live, { t: "op", op: { t: "contourAdd", contour: c }, rev: r.rev }, ws);
+          persistSoon(live);
+        } else if (r.contours.length < 200) {
           r.contours.push(c); r.rev++;
           broadcast(live, { t: "op", op: { t: "contourAdd", contour: c }, rev: r.rev }, ws);
           persistSoon(live);
@@ -233,7 +238,12 @@ wss.on("connection", async (ws, req) => {
       const it = sanitizeIcons([m.icon])[0];
       if (it) {
         r.icons = r.icons || [];
-        if (r.icons.length < 500 && !r.icons.find((x) => x.id === it.id)) {
+        const ii = r.icons.findIndex((x) => x.id === it.id);
+        if (ii >= 0) {
+          r.icons[ii] = it; r.rev++;
+          broadcast(live, { t: "op", op: { t: "iconAdd", icon: it }, rev: r.rev }, ws);
+          persistSoon(live);
+        } else if (r.icons.length < 500) {
           r.icons.push(it); r.rev++;
           broadcast(live, { t: "op", op: { t: "iconAdd", icon: it }, rev: r.rev }, ws);
           persistSoon(live);

@@ -596,7 +596,7 @@
       else if (op.t === "title") applyTitle(op.title || op.sub ? { t: op.title, s: op.sub } : null);
       else if (op.t === "clear") { Object.keys(ST.sectors).forEach((n) => applySector(n, null)); ST.powers = {}; powers.forEach((p) => { if (!p.custom) p.colour = p._orig; }); applyPowers(); }
       else if (op.t === "factions") { applyFactionList(op.list); applyPowers(); }
-      else if (op.t === "contourAdd") { if (op.contour && !CONTOURS.find((c) => c.id === op.contour.id)) CONTOURS.push(op.contour); ST.contours = CONTOURS; drawTerritories(); renderFactions(); rebuildPowersLegend(); }
+      else if (op.t === "contourAdd") { if (op.contour) { const ci = CONTOURS.findIndex((c) => c.id === op.contour.id); if (ci >= 0) CONTOURS[ci] = op.contour; else CONTOURS.push(op.contour); } ST.contours = CONTOURS; drawTerritories(); renderFactions(); rebuildPowersLegend(); }
       else if (op.t === "contourDel") { CONTOURS = CONTOURS.filter((c) => c.id !== op.id); ST.contours = CONTOURS; drawTerritories(); renderFactions(); rebuildPowersLegend(); }
       else if (op.t === "iconAdd") { ST.icons = ST.icons || []; if (op.icon) { const i = ST.icons.findIndex((x) => x.id === op.icon.id); if (i >= 0) ST.icons[i] = op.icon; else ST.icons.push(op.icon); } drawIcons(); renderIcons(); }
       else if (op.t === "iconDel") { ST.icons = (ST.icons || []).filter((x) => x.id !== op.id); drawIcons(); renderIcons(); }
